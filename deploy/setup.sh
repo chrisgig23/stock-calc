@@ -40,8 +40,13 @@ umask 077
 
 echo "== 1/7 packages"
 need=()
-for p in git postgresql python3-venv python3-pip curl; do dpkg -s "$p" >/dev/null 2>&1 || need+=("$p"); done
-if [ ${#need[@]} -gt 0 ]; then sudo apt-get update -qq && sudo apt-get install -y -qq "${need[@]}"; fi
+for p in git postgresql python3-venv curl; do dpkg -s "$p" >/dev/null 2>&1 || need+=("$p"); done
+if [ ${#need[@]} -gt 0 ]; then
+  # NEEDRESTART_MODE=l: list services that need a restart instead of restarting
+  # them, so installing packages never bounces other apps on this host.
+  sudo apt-get update -qq
+  sudo env DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=l apt-get install -y -qq "${need[@]}"
+fi
 
 echo "== 2/7 code ($BRANCH)"
 if [ -d "$APP_DIR/.git" ]; then
