@@ -30,9 +30,11 @@ Last updated: 2026-12-08 19:30 UTC
 - [x] **Push the branch**: pushed from the VM 2026-12-08 (commits use the GitHub noreply email; the Mac repo now has `user.email` set to it)
 - Note: the first setup run restarted LifeHub, morning-paper-web, Postgres and tailscaled about 19:28 UTC (needrestart after a libc update). All came back. setup.sh is fixed so this can't happen again.
 
-## Step 3: public access (not started)
-- [ ] Decide the DNS approach: Cloudflare tunnel (domain registered at Squarespace; move nameservers to Cloudflare?)
-- [ ] Install cloudflared on the VM and create a tunnel to `http://127.0.0.1:8001`
+## Step 3: public access (in progress, started 2026-12-08 21:00 UTC)
+- [~] Check where wealthtrackapp.com DNS lives now, then decide the DNS approach: Cloudflare tunnel (domain registered at Squarespace; move nameservers to Cloudflare?)
+- [~] Install cloudflared on the VM (package only; no tunnel yet)
+- [ ] Log cloudflared in to Cloudflare (`cloudflared tunnel login`, needs Chris in a browser)
+- [ ] Create the tunnel `wealthtrack` to `http://127.0.0.1:8001` and run it as a service
 - [ ] Test through a temporary hostname before switching wealthtrackapp.com
 - [ ] Check HTTPS behavior behind the tunnel: secure `__Host-` cookie and redirects (may need ProxyFix)
 
