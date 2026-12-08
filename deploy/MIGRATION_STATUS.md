@@ -74,6 +74,6 @@ Last updated: 2026-12-08 19:30 UTC
 - Note: I saved the NAS host key (ED25519 SHA256:DtYpU+aEIfuFBtRFTTK/5YA3Q1J3bq0DOUGboX9vlQE) in ~/.ssh/known_hosts_nasferatu_db on the VM; I did not touch the Calibre job's files
 - [x] deploy/db-backup.sh: pg_dump -Fc of wealthtrack (and LifeHub, per coordinator) + the .env files to <NAS>/Backups/db-backups/, keep 3 local, 14 daily + 8 weekly on the NAS
 - [x] db-backup.timer enabled (03:00 ET nightly, next 2026-12-09 08:00 UTC); ran once 21:24 UTC: both dumps + both .env files on the NAS in /volume1/Backups/db-backups (700/600), NAS copies byte-identical
-- [ ] Calibre backup: create ~/.ssh/known_hosts_nasferatu with the verified NAS host key, run the Calibre job once (WAITING for Chris's explicit OK; blocked by permission check without it)
+- [~] Calibre backup: create ~/.ssh/known_hosts_nasferatu with the verified NAS host key, run the Calibre job once (Chris said yes 21:26 UTC; in progress)
 - [x] Restored the NAS copy of wealthtrack into a scratch db: counts match (3/7/34/169/2250/30); scratch db dropped
 - [x] Code is on GitHub (branch claude/project-thread-xu9stn) so `deploy/setup.sh` can rebuild on any Ubuntu box
