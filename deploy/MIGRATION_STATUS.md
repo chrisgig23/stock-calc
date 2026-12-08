@@ -27,7 +27,7 @@ Last updated: 2026-12-08 19:30 UTC
 - [x] systemd `wealthtrack` (gunicorn, 2 workers, 127.0.0.1:8001): /login 302 to /home (same as live), /home 200
 - [x] Timers `wealthtrack-dca-reminders` and `wealthtrack-snapshot` installed and **disabled**
 - [x] `deploy/` folder: README.md, setup.sh, wsgi_prod.py, systemd/
-- [~] **Push the branch**. Password login failed (GitHub needs a token or SSH); setting up GitHub sign-in on the Mac. Then Chris runs:
+- [~] **Push the branch**. Password login failed (GitHub needs a token or SSH); brew install gh failed (Command Line Tools too old for macOS 15). Using a GitHub personal access token instead. Then Chris runs:
       `cd ~/Projects/stock-calc && git push -u origin claude/project-thread-xu9stn`
 - Note: the first setup run restarted LifeHub, morning-paper-web, Postgres and tailscaled about 19:28 UTC (needrestart after a libc update). All came back. setup.sh is fixed so this can't happen again.
 
