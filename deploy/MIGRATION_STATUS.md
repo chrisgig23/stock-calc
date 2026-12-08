@@ -67,6 +67,9 @@ Last updated: 2026-12-08 19:30 UTC
 - [ ] In the Cloudflare dashboard, point the www CNAME at c1961c01-5b5a-46a0-b088-222816a9f313.cfargotunnel.com (proxied); check the root domain redirect; then test login, dashboard, Schwab, email; check login, dashboard, Schwab, email
 - [ ] Disable the PythonAnywhere web app (keep it a few days as a fallback), then cancel the plan
 
-## Step 5: protect against losing the VM (not started)
-- [ ] Nightly pg_dump on the VM to the NAS (like the calibre backup-to-nas job)
-- [ ] Keep the code on GitHub (the push above) so `deploy/setup.sh` can rebuild on any Ubuntu box
+## Step 5: protect against losing the VM (in progress, Chris chose the NAS, 2026-12-08 21:16 UTC)
+- [~] Look at how ~/calibre/backup-to-nas.sh reaches the NAS (nasferatu) and reuse that method
+- [ ] deploy/backup-to-nas.sh: pg_dump -Fc of wealthtrack + copy of .env to the NAS, keep the last 30 days
+- [ ] systemd timer wealthtrack-backup (nightly, ~08:00 UTC = 03:00 ET), run once by hand, confirm the file is on the NAS
+- [ ] Test a restore of the NAS copy into a scratch database, then drop it
+- [x] Code is on GitHub (branch claude/project-thread-xu9stn) so `deploy/setup.sh` can rebuild on any Ubuntu box
