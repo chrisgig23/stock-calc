@@ -43,9 +43,9 @@ Last updated: 2026-12-08 19:30 UTC
 - [x] Trial: curl https://test.wealthtrackapp.com/home from the Mac: 200, served by the VM, redirects relative (stay https), __Host-session cookie Secure
 - [x] Add ProxyFix (x_for=1, x_proto=1, x_host=1) to deploy/wsgi_prod.py: needed because password-reset and invite emails build links with url_for(_external=True), which would be http:// behind the tunnel. Restarted and retested: _external URLs now https://test.wealthtrackapp.com/..., real client IP reaches the rate limiter. Pushed.
 - [x] HTTPS behind the tunnel checked on test.wealthtrackapp.com (secure cookie, https redirects, ProxyFix added)
-- [~] BUG on test site: market values show $0.00. Cause: Yahoo returns 429 to yfinance 0.2.41 (from the stale requirements.txt). PythonAnywhere actually runs yfinance 0.2.66 + curl_cffi 0.13.0, and also has resend 2.26.0 (emails!), websockets 15.0.1, protobuf 6.32.1 that requirements.txt lacks
-  - [ ] Install PA's versions on the VM, update requirements.txt to match PA, restart, verify prices and dashboard
-  - [ ] HOLD cutover until prices work
+- [x] FIXED bug on test site: market values showed $0.00. Cause: Yahoo returns 429 to yfinance 0.2.41 (from the stale requirements.txt). PythonAnywhere actually runs yfinance 0.2.66 + curl_cffi 0.13.0, and also has resend 2.26.0 (emails!), websockets 15.0.1, protobuf 6.32.1 that requirements.txt lacks
+  - [x] Installed PA's versions on the VM, requirements.txt now matches PA, restarted; all 20 held tickers price through the app's price cache, no more 429s
+  - [ ] Chris confirms the dashboard on test.wealthtrackapp.com shows real values, then cutover can go ahead
 - [ ] Optional: Chris logs in on https://test.wealthtrackapp.com and clicks around (it uses the VM's copy of the data from the 2026-12-08 dump; changes there are NOT on the live site)
 
 ## Step 4: cutover (not started)
