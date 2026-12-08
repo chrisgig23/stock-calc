@@ -53,9 +53,10 @@ Last updated: 2026-12-08 19:30 UTC
 - [x] Fresh pg_dump on PythonAnywhere (wealthtrack-20261208-cutover.dump, ~21:13 UTC) copied to Mac + VM
 - [x] Restored on the VM; counts match (3/7/34/169/2250/30), alembic head, app back up
 - [x] Snapshot timer enabled on the VM (first run 21:30 UTC today)
-- [~] Coordinator/Chris: switch the www CNAME in Cloudflare to c1961c01-5b5a-46a0-b088-222816a9f313.cfargotunnel.com (proxied)
-- [ ] Coordinator/Chris: disable PythonAnywhere scheduled tasks (DCA reminders + snapshot)
-- [ ] Only after the PA DCA task is off: enable wealthtrack-dca-reminders.timer (next run 14:30 UTC)
+- [x] (coordinator, 21:13 UTC) switch the www CNAME in Cloudflare to c1961c01-5b5a-46a0-b088-222816a9f313.cfargotunnel.com (proxied)
+- [x] (coordinator, 21:13 UTC) disable PythonAnywhere scheduled tasks (DCA reminders + snapshot)
+- [~] Enable wealthtrack-dca-reminders.timer (next run 14:30 UTC)
+- [ ] Verify www.wealthtrackapp.com/home is served by the VM (200, hit in the journal) and the root domain still 301s to www
 - [ ] Optional: add ENCRYPTION_KEY (not set on live today; Schwab tokens are stored unencrypted)
 - [ ] Update SCHWAB_CALLBACK_URL and the callback registered in the Schwab developer portal, if the host changes
 - [ ] Turn off the PythonAnywhere scheduled tasks (DCA reminders, daily snapshot)
