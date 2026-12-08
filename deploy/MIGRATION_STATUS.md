@@ -6,7 +6,7 @@ Keep this file current. Add each task here **before** starting it, then mark it 
 Last updated: 2026-12-08 19:30 UTC
 
 ## Where things are
-- Mac (MacBook Pro): `~/Projects/stock-calc`, branch `claude/project-thread-xu9stn` (4 commits on top of `dev`, **not pushed yet**)
+- Mac (MacBook Pro): `~/Projects/stock-calc`, branch `claude/project-thread-xu9stn` on top of `dev`, pushed to GitHub (not merged)
 - VM: `ssh ubuntu@homelab-arm` (Tailscale). App in `~/wealthtrack`, service `wealthtrack` on `127.0.0.1:8001`
 - Backups: `~/wealthtrack-backup/` on both the Mac and the VM (`wealthtrack-20261208.dump`, `wealthtrack.env`)
 - PythonAnywhere SSH from the Mac: `ssh -i ~/.ssh/pythonanywhere chrisgig23@ssh.pythonanywhere.com`
@@ -27,8 +27,7 @@ Last updated: 2026-12-08 19:30 UTC
 - [x] systemd `wealthtrack` (gunicorn, 2 workers, 127.0.0.1:8001): /login 302 to /home (same as live), /home 200
 - [x] Timers `wealthtrack-dca-reminders` and `wealthtrack-snapshot` installed and **disabled**
 - [x] `deploy/` folder: README.md, setup.sh, wsgi_prod.py, systemd/
-- [~] **Push the branch**. Password login failed (GitHub needs a token or SSH); brew install gh failed (Command Line Tools too old for macOS 15). Pushing from the VM (Chris approved using its GitHub login). Manual fallback from the Mac with a token:
-      `cd ~/Projects/stock-calc && git push -u origin claude/project-thread-xu9stn`
+- [x] **Push the branch**: pushed from the VM 2026-12-08 (commits use the GitHub noreply email; the Mac repo now has `user.email` set to it)
 - Note: the first setup run restarted LifeHub, morning-paper-web, Postgres and tailscaled about 19:28 UTC (needrestart after a libc update). All came back. setup.sh is fixed so this can't happen again.
 
 ## Step 3: public access (not started)
