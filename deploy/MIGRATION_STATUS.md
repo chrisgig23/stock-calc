@@ -31,7 +31,7 @@ Last updated: 2026-12-08 19:30 UTC
 - Note: the first setup run restarted LifeHub, morning-paper-web, Postgres and tailscaled about 19:28 UTC (needrestart after a libc update). All came back. setup.sh is fixed so this can't happen again.
 
 ## Step 3: public access (in progress, started 2026-12-08 21:00 UTC)
-- [~] Check where wealthtrackapp.com DNS lives now, then decide the DNS approach: Cloudflare tunnel (domain registered at Squarespace; move nameservers to Cloudflare?)
+- [x] DNS: wealthtrackapp.com already uses Cloudflare nameservers (registrar stays Squarespace; nothing to move)
 - [x] Install cloudflared on the VM (2026.12.0, from Cloudflare apt repo; no tunnel yet)
 - [~] Log cloudflared in to Cloudflare (`cloudflared tunnel login`, needs Chris in a browser)
 - [ ] Create the tunnel `wealthtrack` to `http://127.0.0.1:8001` and run it as a service
