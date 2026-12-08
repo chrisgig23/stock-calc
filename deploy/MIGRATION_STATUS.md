@@ -1,0 +1,51 @@
+# WealthTrack: PythonAnywhere to Oracle VM migration status
+
+Keep this file current. Add each task here **before** starting it, then mark it done.
+`[x]` done · `[~]` in progress · `[ ]` not started
+
+Last updated: 2026-12-08 19:30 UTC
+
+## Where things are
+- Mac (MacBook Pro): `~/Projects/stock-calc`, branch `claude/project-thread-xu9stn` (4 commits on top of `dev`, **not pushed yet**)
+- VM: `ssh ubuntu@homelab-arm` (Tailscale). App in `~/wealthtrack`, service `wealthtrack` on `127.0.0.1:8001`
+- Backups: `~/wealthtrack-backup/` on both the Mac and the VM (`wealthtrack-20261208.dump`, `wealthtrack.env`)
+- PythonAnywhere SSH from the Mac: `ssh -i ~/.ssh/pythonanywhere chrisgig23@ssh.pythonanywhere.com`
+- Live site: still PythonAnywhere. The live code is its local `production` branch, which was never pushed to GitHub.
+
+## Step 1: inventory and backup (done)
+- [x] Inventory the VM: aarch64, Ubuntu 24.04, 11 GiB RAM, 36G free, Python 3.12, Postgres 16. LifeHub uses :8000.
+- [x] Set up SSH from the Mac to PythonAnywhere with the new key `~/.ssh/pythonanywhere`
+- [x] pg_dump on PythonAnywhere (server PG 12.2): 79 KB. Rows: users 3, accounts 7, holdings 34, transactions 169, portfolio_snapshots 2250, allocations 30
+- [x] Copy the dump and .env to the Mac and the VM (folders 700, files 600)
+
+## Step 2: run on the VM (done)
+- [x] Postgres role `stock_calc_app` and database `wealthtrack`; restore the dump; row counts match
+- [x] Commit the code that was live on PythonAnywhere but missing from GitHub (Schwab route/template and Alembic files)
+- [x] Clone to `~/wealthtrack` and build the venv
+- [x] `.env`: the PythonAnywhere one with only DATABASE_URL changed (600, git-ignored)
+- [x] Migrations: already at head `e5f6a7b8c9d0`, so no upgrade
+- [x] systemd `wealthtrack` (gunicorn, 2 workers, 127.0.0.1:8001): /login 302 to /home (same as live), /home 200
+- [x] Timers `wealthtrack-dca-reminders` and `wealthtrack-snapshot` installed and **disabled**
+- [x] `deploy/` folder: README.md, setup.sh, wsgi_prod.py, systemd/
+- [ ] **Push the branch**. The Mac has no GitHub login, so Chris runs:
+      `cd ~/Projects/stock-calc && git push -u origin claude/project-thread-xu9stn`
+- Note: the first setup run restarted LifeHub, morning-paper-web, Postgres and tailscaled about 19:28 UTC (needrestart after a libc update). All came back. setup.sh is fixed so this can't happen again.
+
+## Step 3: public access (not started)
+- [ ] Decide the DNS approach: Cloudflare tunnel (domain registered at Squarespace; move nameservers to Cloudflare?)
+- [ ] Install cloudflared on the VM and create a tunnel to `http://127.0.0.1:8001`
+- [ ] Test through a temporary hostname before switching wealthtrackapp.com
+- [ ] Check HTTPS behavior behind the tunnel: secure `__Host-` cookie and redirects (may need ProxyFix)
+
+## Step 4: cutover (not started)
+- [ ] Optional: add ENCRYPTION_KEY (not set on live today; Schwab tokens are stored unencrypted)
+- [ ] Update SCHWAB_CALLBACK_URL and the callback registered in the Schwab developer portal, if the host changes
+- [ ] Turn off the PythonAnywhere scheduled tasks (DCA reminders, daily snapshot)
+- [ ] Take a fresh dump on PythonAnywhere, then restore it on the VM (drop and recreate the `wealthtrack` db first)
+- [ ] Enable the timers: `sudo systemctl enable --now wealthtrack-dca-reminders.timer wealthtrack-snapshot.timer`
+- [ ] Point wealthtrackapp.com at the tunnel; check login, dashboard, Schwab, email
+- [ ] Disable the PythonAnywhere web app (keep it a few days as a fallback), then cancel the plan
+
+## Step 5: protect against losing the VM (not started)
+- [ ] Nightly pg_dump on the VM to the NAS (like the calibre backup-to-nas job)
+- [ ] Keep the code on GitHub (the push above) so `deploy/setup.sh` can rebuild on any Ubuntu box
