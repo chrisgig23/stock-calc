@@ -28,7 +28,7 @@ from flask import (Blueprint, redirect, url_for, request,
 from flask_login import login_required, current_user
 
 from flask_app import db
-from flask_app.models import Account, Holding, Transaction, SchwabToken
+from flask_app.models import Account, Holding, Transaction, SchwabToken, PortfolioSnapshot
 
 schwab_bp = Blueprint('schwab', __name__, url_prefix='/schwab')
 
@@ -93,6 +93,45 @@ def _get_token_or_redirect():
     if token.is_refresh_token_expired():
         return None
     return token
+
+
+def _coerce_money(value):
+    """Return a float for numeric balance values, otherwise None."""
+    try:
+        if value is None or isinstance(value, (dict, list)):
+            return None
+        return round(float(value), 2)
+    except (TypeError, ValueError):
+        return None
+
+
+def _extract_cash_balance(account_payload):
+    """Best-effort extraction of available cash from a Schwab account payload."""
+    sec = account_payload.get('securitiesAccount', {}) if isinstance(account_payload, dict) else {}
+    balance_sections = [
+        sec.get('currentBalances', {}),
+        sec.get('projectedBalances', {}),
+        sec.get('initialBalances', {}),
+        sec.get('balances', {}),
+    ]
+
+    preferred_keys = (
+        'cashAvailableForTrading',
+        'availableFundsNonMarginableTrade',
+        'cashBalance',
+        'availableFunds',
+        'buyingPower',
+        'moneyMarketFund',
+    )
+
+    for section in balance_sections:
+        if not isinstance(section, dict):
+            continue
+        for key in preferred_keys:
+            amount = _coerce_money(section.get(key))
+            if amount is not None:
+                return amount
+    return None
 
 
 # ── OAuth routes ──────────────────────────────────────────────────────────────
@@ -319,6 +358,9 @@ def sync_account(account_id):
     if pos_resp.ok:
         pos_data  = pos_resp.json()
         positions = pos_data.get('securitiesAccount', {}).get('positions', [])
+        cash_balance = _extract_cash_balance(pos_data)
+        total_market_value = 0.0
+        total_cost_basis = 0.0
 
         for pos in positions:
             instrument = pos.get('instrument', {})
@@ -329,6 +371,11 @@ def sync_account(account_id):
             qty        = float(pos.get('longQuantity', 0))
             avg_price  = float(pos.get('averagePrice', 0))
             cost_basis = round(qty * avg_price, 4) if qty and avg_price else None
+            market_value = float(pos.get('marketValue', 0) or 0)
+
+            total_market_value += market_value
+            if cost_basis is not None:
+                total_cost_basis += cost_basis
 
             # Upsert holding
             holding = Holding.query.filter_by(
@@ -349,6 +396,26 @@ def sync_account(account_id):
                 db.session.add(holding)
 
             synced_positions += 1
+
+        snapshot_date = datetime.utcnow().date()
+        snapshot = PortfolioSnapshot.query.filter_by(
+            account_id=account_id,
+            snapshot_date=snapshot_date,
+        ).first()
+        if not snapshot:
+            snapshot = PortfolioSnapshot(
+                account_id=account_id,
+                snapshot_date=snapshot_date,
+                total_market_value=round(total_market_value, 2),
+                total_cost_basis=round(total_cost_basis, 2) if total_cost_basis > 0 else None,
+                cash_balance=cash_balance,
+            )
+            db.session.add(snapshot)
+        else:
+            snapshot.total_market_value = round(total_market_value, 2)
+            snapshot.total_cost_basis = round(total_cost_basis, 2) if total_cost_basis > 0 else None
+            if cash_balance is not None:
+                snapshot.cash_balance = cash_balance
 
     else:
         errors.append(f'Positions API error ({pos_resp.status_code})')

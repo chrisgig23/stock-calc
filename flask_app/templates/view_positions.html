@@ -31,6 +31,11 @@
 }
 .summary-card .value.positive { color: #1a7a3e; }
 .summary-card .value.negative { color: var(--color-danger); }
+.summary-card .subtext {
+    margin-top: 6px;
+    font-size: 0.8em;
+    color: var(--color-text-secondary);
+}
 .positions-table {
     width: 100%;
     border-collapse: collapse;
@@ -277,6 +282,18 @@
         {% endif %}
     {% endif %}
 </div>
+
+{% if available_cash is not none %}
+<div class="positions-summary">
+    <div class="summary-card" style="max-width: 260px; flex: 0 1 260px;">
+        <div class="label">Available Cash</div>
+        <div class="value">${{ "{:,.2f}".format(available_cash) }}</div>
+        {% if cash_snapshot_date %}
+        <div class="subtext">Last synced {{ cash_snapshot_date.strftime('%b %-d, %Y') }}</div>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
 
 <!-- Schwab link modal -->
 {% if schwab_enabled and current_user.schwab_token and not account.schwab_account_hash %}
