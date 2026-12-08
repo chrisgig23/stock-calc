@@ -43,6 +43,7 @@ Last updated: 2026-12-08 19:30 UTC
 - [x] Trial: curl https://test.wealthtrackapp.com/home from the Mac: 200, served by the VM, redirects relative (stay https), __Host-session cookie Secure
 - [x] Add ProxyFix (x_for=1, x_proto=1, x_host=1) to deploy/wsgi_prod.py: needed because password-reset and invite emails build links with url_for(_external=True), which would be http:// behind the tunnel. Restarted and retested: _external URLs now https://test.wealthtrackapp.com/..., real client IP reaches the rate limiter. Pushed.
 - [x] HTTPS behind the tunnel checked on test.wealthtrackapp.com (secure cookie, https redirects, ProxyFix added)
+- [~] BUG on test site: market values show $0.00 (live prices not loading on the VM); investigating price fetching (yfinance) on the VM vs PythonAnywhere
 - [ ] Optional: Chris logs in on https://test.wealthtrackapp.com and clicks around (it uses the VM's copy of the data from the 2026-12-08 dump; changes there are NOT on the live site)
 
 ## Step 4: cutover (not started)
