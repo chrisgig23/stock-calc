@@ -69,10 +69,11 @@ Last updated: 2026-12-08 19:30 UTC
 
 ## Step 5: protect against losing the VM (in progress, Chris chose the NAS, 2026-12-08 21:16 UTC)
 - [x] Looked at ~/calibre/backup-to-nas.sh: rsync over SSH (Tailscale) to calibre-backup@100.76.1.7:/volume1/Backups/calibre with key ~/.ssh/nasferatu_backup
-- [~] Coordinator is fixing the NAS side in Chrome (DSM); I wait for "key installed": check SSH service, calibre-backup user + home service + Backups write access, install the VM key
-- [ ] (was BLOCKED) the NAS refuses that key (Permission denied, publickey). The Calibre NAS backup has never succeeded either (log: unreachable 12-06/12-07; 12-08 host key unknown + rsync failed). Needs Chris on the NAS: enable SSH/rsync for a backup user and add the VM's public key (~/.ssh/nasferatu_backup.pub on homelab-arm) to its authorized_keys
+- [x] Coordinator installed the VM key for calibre-backup on the NAS (rsync-only account, no shell). rsync to /volume1/Backups works (tested 21:23 UTC): check SSH service, calibre-backup user + home service + Backups write access, install the VM key
+- [x] (was BLOCKED) NAS key: fixed (Permission denied, publickey). The Calibre NAS backup has never succeeded either (log: unreachable 12-06/12-07; 12-08 host key unknown + rsync failed). Needs Chris on the NAS: enable SSH/rsync for a backup user and add the VM's public key (~/.ssh/nasferatu_backup.pub on homelab-arm) to its authorized_keys
 - Note: I saved the NAS host key (ED25519 SHA256:DtYpU+aEIfuFBtRFTTK/5YA3Q1J3bq0DOUGboX9vlQE) in ~/.ssh/known_hosts_nasferatu_db on the VM; I did not touch the Calibre job's files
-- [ ] deploy/db-backup.sh: pg_dump -Fc of wealthtrack (and LifeHub, per coordinator) + the .env files to <NAS>/Backups/db-backups/, keep 3 local, 14 daily + 8 weekly on the NAS
-- [ ] systemd timer wealthtrack-backup (nightly, ~08:00 UTC = 03:00 ET), run once by hand, confirm the file is on the NAS
+- [~] deploy/db-backup.sh: pg_dump -Fc of wealthtrack (and LifeHub, per coordinator) + the .env files to <NAS>/Backups/db-backups/, keep 3 local, 14 daily + 8 weekly on the NAS
+- [ ] systemd timer db-backup (nightly 03:00 ET), run once by hand, confirm the files are on the NAS
+- [ ] Calibre backup: create ~/.ssh/known_hosts_nasferatu with the verified NAS host key, run the Calibre job once, confirm
 - [ ] Test a restore of the NAS copy into a scratch database, then drop it
 - [x] Code is on GitHub (branch claude/project-thread-xu9stn) so `deploy/setup.sh` can rebuild on any Ubuntu box
