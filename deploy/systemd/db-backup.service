@@ -1,0 +1,10 @@
+[Unit]
+Description=Nightly Postgres backups (wealthtrack, lifehub) to the NAS
+After=network-online.target postgresql.service tailscaled.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+Group=ubuntu
+ExecStart=/home/ubuntu/wealthtrack/deploy/db-backup.sh
