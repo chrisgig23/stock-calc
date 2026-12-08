@@ -45,9 +45,12 @@ if [ ${#need[@]} -gt 0 ]; then sudo apt-get update -qq && sudo apt-get install -
 
 echo "== 2/7 code ($BRANCH)"
 if [ -d "$APP_DIR/.git" ]; then
-  git -C "$APP_DIR" fetch -q origin "$BRANCH"
   git -C "$APP_DIR" checkout -q "$BRANCH"
-  git -C "$APP_DIR" merge -q --ff-only "origin/$BRANCH"
+  if git -C "$APP_DIR" fetch -q origin "$BRANCH" 2>/dev/null; then
+    git -C "$APP_DIR" merge -q --ff-only FETCH_HEAD
+  else
+    echo "  (branch $BRANCH not on origin; using the local checkout)"
+  fi
 else
   git clone -q --branch "$BRANCH" "$REPO_URL" "$APP_DIR"
 fi
