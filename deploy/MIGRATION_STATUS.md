@@ -41,8 +41,9 @@ Last updated: 2026-12-08 19:30 UTC
 - [x] Add cloudflared notes/template to deploy/ (no credentials) and push from the VM
 - [x] Trial: add test.wealthtrackapp.com to tunnel ingress, validate, restart cloudflared (CNAME test -> tunnel added by the coordinator in the Cloudflare dashboard)
 - [x] Trial: curl https://test.wealthtrackapp.com/home from the Mac: 200, served by the VM, redirects relative (stay https), __Host-session cookie Secure
-- [~] Add ProxyFix (x_proto=1, x_host=1) to deploy/wsgi_prod.py: needed because password-reset and invite emails build links with url_for(_external=True), which would be http:// behind the tunnel. Restart, retest, push
-- [ ] After DNS switch: check HTTPS behavior behind the tunnel: secure `__Host-` cookie and redirects (may need ProxyFix)
+- [x] Add ProxyFix (x_for=1, x_proto=1, x_host=1) to deploy/wsgi_prod.py: needed because password-reset and invite emails build links with url_for(_external=True), which would be http:// behind the tunnel. Restarted and retested: _external URLs now https://test.wealthtrackapp.com/..., real client IP reaches the rate limiter. Pushed.
+- [x] HTTPS behind the tunnel checked on test.wealthtrackapp.com (secure cookie, https redirects, ProxyFix added)
+- [ ] Optional: Chris logs in on https://test.wealthtrackapp.com and clicks around (it uses the VM's copy of the data from the 2026-12-08 dump; changes there are NOT on the live site)
 
 ## Step 4: cutover (not started)
 - [ ] Optional: add ENCRYPTION_KEY (not set on live today; Schwab tokens are stored unencrypted)
