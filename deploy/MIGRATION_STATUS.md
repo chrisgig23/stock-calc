@@ -48,15 +48,17 @@ Last updated: 2026-12-08 19:30 UTC
   - [x] Chris confirmed the dashboard looks right and said go (2026-12-08 21:11 UTC)
 - [ ] Optional: Chris logs in on https://test.wealthtrackapp.com and clicks around (it uses the VM's copy of the data from the 2026-12-08 dump; changes there are NOT on the live site)
 
-## Step 4: cutover (in progress, started 2026-12-08 21:12 UTC)
+## Step 4: cutover (LIVE on the VM since 2026-12-08 ~21:13 UTC)
 - [x] SCHWAB_CALLBACK_URL already uses https://www.wealthtrackapp.com, so no change; root domain 301s to www at Cloudflare
 - [x] Fresh pg_dump on PythonAnywhere (wealthtrack-20261208-cutover.dump, ~21:13 UTC) copied to Mac + VM
 - [x] Restored on the VM; counts match (3/7/34/169/2250/30), alembic head, app back up
 - [x] Snapshot timer enabled on the VM (first run 21:30 UTC today)
 - [x] (coordinator, 21:13 UTC) switch the www CNAME in Cloudflare to c1961c01-5b5a-46a0-b088-222816a9f313.cfargotunnel.com (proxied)
 - [x] (coordinator, 21:13 UTC) disable PythonAnywhere scheduled tasks (DCA reminders + snapshot)
-- [~] Enable wealthtrack-dca-reminders.timer (next run 14:30 UTC)
-- [ ] Verify www.wealthtrackapp.com/home is served by the VM (200, hit in the journal) and the root domain still 301s to www
+- [x] Enabled wealthtrack-dca-reminders.timer (next run 2026-12-09 14:30 UTC); snapshot timer next run 2026-12-08 21:30 UTC
+- [x] Verified 21:14 UTC: www.wealthtrackapp.com/home 200 from the VM (hit in the wealthtrack journal), /login redirects to https www, root 301s to www
+- [ ] Coordinator/Chris: disable the PythonAnywhere web app (keep a few days as fallback), then cancel the plan
+- [ ] Tomorrow: check the 21:30 snapshot run and the 14:30 DCA run in `journalctl -u wealthtrack-snapshot -u wealthtrack-dca-reminders`
 - [ ] Optional: add ENCRYPTION_KEY (not set on live today; Schwab tokens are stored unencrypted)
 - [ ] Update SCHWAB_CALLBACK_URL and the callback registered in the Schwab developer portal, if the host changes
 - [ ] Turn off the PythonAnywhere scheduled tasks (DCA reminders, daily snapshot)
