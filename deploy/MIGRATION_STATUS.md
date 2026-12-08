@@ -30,16 +30,16 @@ Last updated: 2026-12-08 19:30 UTC
 - [x] **Push the branch**: pushed from the VM 2026-12-08 (commits use the GitHub noreply email; the Mac repo now has `user.email` set to it)
 - Note: the first setup run restarted LifeHub, morning-paper-web, Postgres and tailscaled about 19:28 UTC (needrestart after a libc update). All came back. setup.sh is fixed so this can't happen again.
 
-## Step 3: public access (in progress, started 2026-12-08 21:00 UTC)
+## Step 3: public access (tunnel running; DNS not switched)
 - [x] DNS: wealthtrackapp.com already uses Cloudflare nameservers (registrar stays Squarespace; nothing to move)
 - [x] Install cloudflared on the VM (2026.12.0, from Cloudflare apt repo; no tunnel yet)
-- [~] Log cloudflared in to Cloudflare (`cloudflared tunnel login`, needs Chris in a browser)
-- [ ] `cloudflared tunnel create wealthtrack` (credentials stay in ~/.cloudflared / /etc/cloudflared, never in git)
-- [ ] /etc/cloudflared/config.yml: www.wealthtrackapp.com -> http://127.0.0.1:8001, catch-all http_status:404
-- [ ] **Do NOT** run `cloudflared tunnel route dns` or touch DNS records (www CNAME still points at PythonAnywhere; switch it in the Cloudflare dashboard at cutover)
-- [ ] Install cloudflared as a systemd service, enable, start; `cloudflared tunnel info wealthtrack` shows connections; journal clean
-- [ ] Add cloudflared notes/template to deploy/ (no credentials) and push from the VM
-- [ ] Check HTTPS behavior behind the tunnel: secure `__Host-` cookie and redirects (may need ProxyFix)
+- [x] Log cloudflared in to Cloudflare (Chris authorized wealthtrackapp.com; cert at ~/.cloudflared/cert.pem on the VM)
+- [x] `cloudflared tunnel create wealthtrack`: id c1961c01-5b5a-46a0-b088-222816a9f313 (credentials stay in ~/.cloudflared / /etc/cloudflared, never in git)
+- [x] /etc/cloudflared/config.yml: www.wealthtrackapp.com -> http://127.0.0.1:8001, catch-all http_status:404
+- [x] **Do NOT** run `cloudflared tunnel route dns` or touch DNS records (www CNAME still points at PythonAnywhere; switch it in the Cloudflare dashboard at cutover)
+- [x] Install cloudflared as a systemd service, enable, start; `cloudflared tunnel info wealthtrack` shows connections; journal clean
+- [x] Add cloudflared notes/template to deploy/ (no credentials) and push from the VM
+- [ ] After DNS switch: check HTTPS behavior behind the tunnel: secure `__Host-` cookie and redirects (may need ProxyFix)
 
 ## Step 4: cutover (not started)
 - [ ] Optional: add ENCRYPTION_KEY (not set on live today; Schwab tokens are stored unencrypted)
@@ -47,7 +47,7 @@ Last updated: 2026-12-08 19:30 UTC
 - [ ] Turn off the PythonAnywhere scheduled tasks (DCA reminders, daily snapshot)
 - [ ] Take a fresh dump on PythonAnywhere, then restore it on the VM (drop and recreate the `wealthtrack` db first)
 - [ ] Enable the timers: `sudo systemctl enable --now wealthtrack-dca-reminders.timer wealthtrack-snapshot.timer`
-- [ ] Point wealthtrackapp.com at the tunnel; check login, dashboard, Schwab, email
+- [ ] In the Cloudflare dashboard, point the www CNAME at c1961c01-5b5a-46a0-b088-222816a9f313.cfargotunnel.com (proxied); check the root domain redirect; then test login, dashboard, Schwab, email; check login, dashboard, Schwab, email
 - [ ] Disable the PythonAnywhere web app (keep it a few days as a fallback), then cancel the plan
 
 ## Step 5: protect against losing the VM (not started)

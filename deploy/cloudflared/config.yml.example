@@ -1,0 +1,9 @@
+# /etc/cloudflared/config.yml on the VM (the real file has the tunnel id filled in).
+# The credentials JSON is created by `cloudflared tunnel create` and is never committed.
+tunnel: <TUNNEL-ID>
+credentials-file: /etc/cloudflared/<TUNNEL-ID>.json
+
+ingress:
+  - hostname: www.wealthtrackapp.com
+    service: http://127.0.0.1:8001
+  - service: http_status:404

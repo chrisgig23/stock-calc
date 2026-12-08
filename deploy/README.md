@@ -66,3 +66,29 @@ pg_dump -h 127.0.0.1 -U stock_calc_app -Fc wealthtrack -f ~/wealthtrack-backup/w
 
 Public traffic is meant to reach `127.0.0.1:8001` through a Cloudflare tunnel.
 The port is never exposed directly.
+
+## Cloudflare tunnel
+
+The domain's DNS is on Cloudflare (registrar: Squarespace). Public traffic reaches
+the app through a Cloudflare tunnel named `wealthtrack`, which runs as the
+`cloudflared` systemd service. Nothing listens publicly on the VM.
+
+One-time setup on a new VM:
+
+```bash
+# install (Cloudflare apt repo), without restarting other services
+curl -fsSL https://pkg.cloudflare.com/cloudflare-main.gpg | sudo tee /usr/share/keyrings/cloudflare-main.gpg >/dev/null
+echo "deb [signed-by=/usr/share/keyrings/cloudflare-main.gpg] https://pkg.cloudflare.com/cloudflared any main" | sudo tee /etc/apt/sources.list.d/cloudflared.list
+sudo apt-get update && sudo env DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=l apt-get install -y cloudflared
+
+cloudflared tunnel login                 # open the URL, authorize wealthtrackapp.com
+cloudflared tunnel create wealthtrack    # or reuse the existing tunnel's credentials JSON
+# copy ~/.cloudflared/<id>.json to /etc/cloudflared/ (600, root) and write
+# /etc/cloudflared/config.yml from deploy/cloudflared/config.yml.example
+sudo cloudflared service install
+cloudflared tunnel info wealthtrack      # should list a connector
+```
+
+DNS is switched by hand in the Cloudflare dashboard: point the `www` CNAME at
+`<tunnel-id>.cfargotunnel.com` (proxied). Don't use `cloudflared tunnel route dns`
+while the old host is still live.
