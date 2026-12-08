@@ -1,0 +1,9 @@
+[Unit]
+Description=WealthTrack: DCA reminders daily at 14:30 UTC (09:30 ET in winter)
+
+[Timer]
+OnCalendar=*-*-* 14:30:00 UTC
+Persistent=false
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,11 @@
+[Unit]
+Description=WealthTrack: send DCA reminder emails
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/home/ubuntu/wealthtrack
+ExecStart=/home/ubuntu/wealthtrack/.venv/bin/python /home/ubuntu/wealthtrack/send_dca_reminders.py

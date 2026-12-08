@@ -1,0 +1,11 @@
+[Unit]
+Description=WealthTrack: daily portfolio snapshot
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/home/ubuntu/wealthtrack
+ExecStart=/home/ubuntu/wealthtrack/.venv/bin/python /home/ubuntu/wealthtrack/take_daily_snapshot.py

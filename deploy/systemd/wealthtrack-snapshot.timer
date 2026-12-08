@@ -1,0 +1,9 @@
+[Unit]
+Description=WealthTrack: portfolio snapshot daily at 21:30 UTC (after US market close)
+
+[Timer]
+OnCalendar=*-*-* 21:30:00 UTC
+Persistent=false
+
+[Install]
+WantedBy=timers.target
