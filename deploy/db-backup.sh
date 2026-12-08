@@ -74,12 +74,11 @@ done
 
 # 3. Mirror to the NAS.
 timeout 10 bash -c "</dev/tcp/$NAS/22" 2>/dev/null || fail "NAS $NAS not reachable on port 22"
-for db in "${DBS[@]}"; do
-  "${RSYNC[@]}" --delete --chmod=D700,F600 "$ROOT/$db/" "$NAS_USER@$NAS:$DEST/$db/" >> "$LOG" 2>&1 \
-    || fail "rsync of $db to the NAS failed"
-done
-"${RSYNC[@]}" --delete --chmod=D700,F600 "$ROOT/secrets/" "$NAS_USER@$NAS:$DEST/secrets/" >> "$LOG" 2>&1 \
-  || fail "rsync of secrets to the NAS failed"
+# One rsync of the whole tree, so the NAS's rsync (no --mkpath) creates
+# db-backups/ and its subfolders itself.
+"${RSYNC[@]}" --delete --chmod=D700,F600 --exclude=backup.log --exclude=.lock \
+    "$ROOT/" "$NAS_USER@$NAS:$DEST/" >> "$LOG" 2>&1 \
+  || fail "rsync to the NAS failed"
 log "ok: ${DBS[*]} mirrored to $NAS:$DEST"
 
 # 4. Optional: pull today's dumps back and check them.
