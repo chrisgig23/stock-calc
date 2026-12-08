@@ -45,10 +45,17 @@ Last updated: 2026-12-08 19:30 UTC
 - [x] HTTPS behind the tunnel checked on test.wealthtrackapp.com (secure cookie, https redirects, ProxyFix added)
 - [x] FIXED bug on test site: market values showed $0.00. Cause: Yahoo returns 429 to yfinance 0.2.41 (from the stale requirements.txt). PythonAnywhere actually runs yfinance 0.2.66 + curl_cffi 0.13.0, and also has resend 2.26.0 (emails!), websockets 15.0.1, protobuf 6.32.1 that requirements.txt lacks
   - [x] Installed PA's versions on the VM, requirements.txt now matches PA, restarted; all 20 held tickers price through the app's price cache, no more 429s
-  - [ ] Chris confirms the dashboard on test.wealthtrackapp.com shows real values, then cutover can go ahead
+  - [x] Chris confirmed the dashboard looks right and said go (2026-12-08 21:11 UTC)
 - [ ] Optional: Chris logs in on https://test.wealthtrackapp.com and clicks around (it uses the VM's copy of the data from the 2026-12-08 dump; changes there are NOT on the live site)
 
-## Step 4: cutover (not started)
+## Step 4: cutover (in progress, started 2026-12-08 21:12 UTC)
+- [~] Check SCHWAB_CALLBACK_URL host and how the root domain is served (no change if it is already www.wealthtrackapp.com)
+- [ ] Fresh pg_dump on PythonAnywhere -> copy to Mac + VM
+- [ ] On the VM: stop wealthtrack, drop + recreate the wealthtrack db, restore the fresh dump, verify counts, start
+- [ ] Enable the snapshot timer on the VM (no emails; safe to run on both hosts)
+- [ ] Coordinator/Chris: switch the www CNAME in Cloudflare to c1961c01-5b5a-46a0-b088-222816a9f313.cfargotunnel.com (proxied)
+- [ ] Coordinator/Chris: disable PythonAnywhere scheduled tasks (DCA reminders + snapshot)
+- [ ] Only after the PA DCA task is off: enable wealthtrack-dca-reminders.timer (next run 14:30 UTC)
 - [ ] Optional: add ENCRYPTION_KEY (not set on live today; Schwab tokens are stored unencrypted)
 - [ ] Update SCHWAB_CALLBACK_URL and the callback registered in the Schwab developer portal, if the host changes
 - [ ] Turn off the PythonAnywhere scheduled tasks (DCA reminders, daily snapshot)
