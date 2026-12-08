@@ -67,13 +67,13 @@ Last updated: 2026-12-08 19:30 UTC
 - [ ] In the Cloudflare dashboard, point the www CNAME at c1961c01-5b5a-46a0-b088-222816a9f313.cfargotunnel.com (proxied); check the root domain redirect; then test login, dashboard, Schwab, email; check login, dashboard, Schwab, email
 - [ ] Disable the PythonAnywhere web app (keep it a few days as a fallback), then cancel the plan
 
-## Step 5: protect against losing the VM (in progress, Chris chose the NAS, 2026-12-08 21:16 UTC)
+## Step 5: protect against losing the VM (DB backups to the NAS running; Calibre fix pending)
 - [x] Looked at ~/calibre/backup-to-nas.sh: rsync over SSH (Tailscale) to calibre-backup@100.76.1.7:/volume1/Backups/calibre with key ~/.ssh/nasferatu_backup
 - [x] Coordinator installed the VM key for calibre-backup on the NAS (rsync-only account, no shell). rsync to /volume1/Backups works (tested 21:23 UTC): check SSH service, calibre-backup user + home service + Backups write access, install the VM key
 - [x] (was BLOCKED) NAS key: fixed (Permission denied, publickey). The Calibre NAS backup has never succeeded either (log: unreachable 12-06/12-07; 12-08 host key unknown + rsync failed). Needs Chris on the NAS: enable SSH/rsync for a backup user and add the VM's public key (~/.ssh/nasferatu_backup.pub on homelab-arm) to its authorized_keys
 - Note: I saved the NAS host key (ED25519 SHA256:DtYpU+aEIfuFBtRFTTK/5YA3Q1J3bq0DOUGboX9vlQE) in ~/.ssh/known_hosts_nasferatu_db on the VM; I did not touch the Calibre job's files
-- [~] deploy/db-backup.sh: pg_dump -Fc of wealthtrack (and LifeHub, per coordinator) + the .env files to <NAS>/Backups/db-backups/, keep 3 local, 14 daily + 8 weekly on the NAS
-- [ ] systemd timer db-backup (nightly 03:00 ET), run once by hand, confirm the files are on the NAS
-- [ ] Calibre backup: create ~/.ssh/known_hosts_nasferatu with the verified NAS host key, run the Calibre job once, confirm
-- [ ] Test a restore of the NAS copy into a scratch database, then drop it
+- [x] deploy/db-backup.sh: pg_dump -Fc of wealthtrack (and LifeHub, per coordinator) + the .env files to <NAS>/Backups/db-backups/, keep 3 local, 14 daily + 8 weekly on the NAS
+- [x] db-backup.timer enabled (03:00 ET nightly, next 2026-12-09 08:00 UTC); ran once 21:24 UTC: both dumps + both .env files on the NAS in /volume1/Backups/db-backups (700/600), NAS copies byte-identical
+- [ ] Calibre backup: create ~/.ssh/known_hosts_nasferatu with the verified NAS host key, run the Calibre job once (WAITING for Chris's explicit OK; blocked by permission check without it)
+- [x] Restored the NAS copy of wealthtrack into a scratch db: counts match (3/7/34/169/2250/30); scratch db dropped
 - [x] Code is on GitHub (branch claude/project-thread-xu9stn) so `deploy/setup.sh` can rebuild on any Ubuntu box
