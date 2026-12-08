@@ -39,6 +39,9 @@ Last updated: 2026-12-08 19:30 UTC
 - [x] **Do NOT** run `cloudflared tunnel route dns` or touch DNS records (www CNAME still points at PythonAnywhere; switch it in the Cloudflare dashboard at cutover)
 - [x] Install cloudflared as a systemd service, enable, start; `cloudflared tunnel info wealthtrack` shows connections; journal clean
 - [x] Add cloudflared notes/template to deploy/ (no credentials) and push from the VM
+- [~] Trial: add test.wealthtrackapp.com to tunnel ingress, validate, restart cloudflared (CNAME test -> tunnel added by the coordinator in the Cloudflare dashboard)
+- [ ] Trial: curl https://test.wealthtrackapp.com/home from the Mac: 200, hit shows in the wealthtrack journal, redirects stay https
+- [ ] If needed: add ProxyFix (x_proto=1, x_host=1) to deploy/wsgi_prod.py, restart, retest, push
 - [ ] After DNS switch: check HTTPS behavior behind the tunnel: secure `__Host-` cookie and redirects (may need ProxyFix)
 
 ## Step 4: cutover (not started)
