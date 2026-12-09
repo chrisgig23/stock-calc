@@ -83,3 +83,6 @@ Last updated: 2026-12-08 19:30 UTC
 - [x] www.wealthtrackapp.com/home 200; no app errors (only 404s from a bot probing /error.log); cloudflared 0 errors
 - [x] Removed the test.wealthtrackapp.com ingress rule (backup: /etc/cloudflared/config.yml.bak-20261209), validated, restarted cloudflared; www 200; test no longer resolves (CNAME deleted)
 - Note: Tailscale SSH asked Chris to re-approve my login this morning (its periodic check)
+
+## Step 7: test email (Dec 9)
+- [~] Send ONE test DCA reminder email to Chris's own address (his request, 15:18 UTC), through the VM's app code and Resend; no other users
