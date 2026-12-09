@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}WealthTrack — Connected apps{% endblock %}
+
+{% block styles %}
+<style>
+.ca-page { max-width: 760px; margin: 0 auto; }
+.ca-box { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 14px; padding: 22px 24px; margin-bottom: 18px; }
+.ca-box h3 { margin: 0 0 10px; font-size: 1.05rem; color: var(--color-text); }
+.ca-box p, .ca-box li { color: var(--color-text-muted); line-height: 1.55; }
+.ca-url { display: flex; gap: 8px; align-items: center; margin: 10px 0; }
+.ca-url code { flex: 1; padding: 9px 12px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-hover); color: var(--color-text); overflow-x: auto; }
+.ca-url button, .ca-row button { border: 1px solid var(--color-border); background: none; border-radius: 8px; padding: 7px 12px; cursor: pointer; color: var(--color-text); font-family: inherit; }
+.ca-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-top: 1px solid var(--color-border); }
+.ca-row:first-of-type { border-top: none; }
+.ca-meta { font-size: 0.82rem; color: var(--color-text-muted); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="ca-page">
+  <h2>Connected apps</h2>
+
+  <div class="ca-box">
+    <h3>Connect Claude or ChatGPT</h3>
+    <p>Let an AI assistant read your portfolio and record trades for you. Use this server URL:</p>
+    <div class="ca-url"><code id="mcp-url">{{ mcp_url }}</code>
+      <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('mcp-url').textContent)">Copy</button></div>
+    <ul>
+      <li><strong>Claude:</strong> Settings &rarr; Connectors &rarr; Add custom connector. Paste the URL, click Add, then Connect.</li>
+      <li><strong>ChatGPT:</strong> Settings &rarr; Apps &rarr; Advanced settings &rarr; turn on Developer mode, then Create app. Paste the URL and choose OAuth.</li>
+    </ul>
+    <p>You'll be asked to sign in to WealthTrack and approve. Nothing else to copy.</p>
+  </div>
+
+  <div class="ca-box">
+    <h3>Apps with access</h3>
+    {% if apps %}
+      {% for a in apps %}
+      <div class="ca-row">
+        <div>
+          <div><strong>{{ a.name }}</strong></div>
+          <div class="ca-meta">Connected {{ a.connected.strftime('%b %d, %Y') }}{% if a.last_used %} &middot; last used {{ a.last_used.strftime('%b %d, %Y') }}{% endif %}</div>
+        </div>
+        <form method="post" action="{{ url_for('oauth.disconnect_app', client_id=a.client_id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit">Disconnect</button>
+        </form>
+      </div>
+      {% endfor %}
+    {% else %}
+      <p>No apps connected yet.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

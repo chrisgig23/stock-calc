@@ -160,6 +160,11 @@ def login():
             if not user.email_verified:
                 return redirect(url_for('auth.email_capture'))
 
+            # Return to an in-progress app connection (OAuth consent), if any.
+            nxt = session.pop('post_login_next', None)
+            if nxt and nxt.startswith('/oauth/authorize?'):
+                return redirect(nxt)
+
             return redirect(url_for('main.dashboard'))
         else:
             flash('Invalid username/email or password.', 'danger')

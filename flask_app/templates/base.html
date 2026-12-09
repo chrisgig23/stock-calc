@@ -144,6 +144,9 @@
                 </span>
                 <span class="dm-label" id="dm-label">{% if current_user.dark_mode %}Light Mode{% else %}Dark Mode{% endif %}</span>
             </button>
+            <a href="{{ url_for('oauth.connected_apps') }}" class="sidebar-footer-link sidebar-privacy-link">
+                <i class="fa-solid fa-plug"></i><span>Connected Apps</span>
+            </a>
             <a href="{{ url_for('main.privacy_security_page') }}" class="sidebar-footer-link sidebar-privacy-link">
                 <i class="fa-solid fa-lock"></i><span>Privacy &amp; Security</span>
             </a>

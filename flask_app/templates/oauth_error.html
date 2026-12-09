@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}WealthTrack — Connection problem{% endblock %}
+{% block content %}
+<div style="max-width:520px;margin:40px auto;background:var(--color-surface);border:1px solid var(--color-border);border-radius:16px;padding:28px 30px;">
+  <h2 style="margin-top:0;">Couldn't connect the app</h2>
+  <p style="color:var(--color-text-muted);">{{ message }}</p>
+</div>
+{% endblock %}

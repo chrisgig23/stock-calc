@@ -320,3 +320,56 @@ class SiteConfig(db.Model):
 
     def __repr__(self):
         return f'<SiteConfig {self.key}={self.value!r}>'
+
+
+# ---------------------------------------------------------------------------
+# OAuth 2.1 for the MCP connector (Claude, ChatGPT, other MCP clients)
+# Secrets (client secrets, codes, tokens) are stored only as SHA-256 hashes.
+# ---------------------------------------------------------------------------
+
+class OAuthClient(db.Model):
+    """A client registered via Dynamic Client Registration (RFC 7591)."""
+    __tablename__ = 'oauth_clients'
+
+    id                 = db.Column(db.Integer, primary_key=True)
+    client_id          = db.Column(db.String(64), unique=True, nullable=False, index=True)
+    client_secret_hash = db.Column(db.String(64), nullable=True)   # null = public client (PKCE only)
+    client_name        = db.Column(db.String(200), nullable=True)
+    redirect_uris      = db.Column(db.Text, nullable=False)       # JSON list
+    created_at         = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+
+    def __repr__(self):
+        return f'<OAuthClient {self.client_name!r} {self.client_id}>'
+
+
+class OAuthCode(db.Model):
+    """Short-lived authorization code (10 min, single use)."""
+    __tablename__ = 'oauth_codes'
+
+    id             = db.Column(db.Integer, primary_key=True)
+    code_hash      = db.Column(db.String(64), unique=True, nullable=False, index=True)
+    client_id      = db.Column(db.String(64), nullable=False)
+    user_id        = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
+    redirect_uri   = db.Column(db.Text, nullable=False)
+    code_challenge = db.Column(db.String(128), nullable=False)
+    scope          = db.Column(db.String(200), nullable=True)
+    resource       = db.Column(db.String(300), nullable=True)
+    expires_at     = db.Column(db.DateTime, nullable=False)
+    used           = db.Column(db.Boolean, nullable=False, default=False)
+
+
+class OAuthToken(db.Model):
+    """One grant: an access token plus a rotating refresh token."""
+    __tablename__ = 'oauth_tokens'
+
+    id                 = db.Column(db.Integer, primary_key=True)
+    client_id          = db.Column(db.String(64), nullable=False, index=True)
+    user_id            = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False, index=True)
+    access_token_hash  = db.Column(db.String(64), unique=True, nullable=False, index=True)
+    refresh_token_hash = db.Column(db.String(64), unique=True, nullable=True, index=True)
+    scope              = db.Column(db.String(200), nullable=True)
+    access_expires_at  = db.Column(db.DateTime, nullable=False)
+    refresh_expires_at = db.Column(db.DateTime, nullable=True)
+    created_at         = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    last_used_at       = db.Column(db.DateTime, nullable=True)
+    revoked            = db.Column(db.Boolean, nullable=False, default=False)

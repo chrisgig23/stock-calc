@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}WealthTrack — Connect {{ client.client_name }}{% endblock %}
+
+{% block styles %}
+<style>
+.oauth-card { max-width: 520px; margin: 40px auto; background: var(--color-surface); border: 1px solid var(--color-border);
+  border-radius: 16px; padding: 28px 30px; box-shadow: var(--shadow-md); }
+.oauth-card h2 { margin: 0 0 6px; font-size: 1.35rem; color: var(--color-text); }
+.oauth-card p, .oauth-card li { color: var(--color-text-muted); line-height: 1.5; }
+.oauth-card ul { padding-left: 20px; margin: 14px 0 18px; }
+.oauth-card .oauth-host { font-family: monospace; color: var(--color-text); }
+.oauth-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 22px; }
+.oauth-actions button { border-radius: 8px; padding: 9px 18px; font-weight: 600; cursor: pointer; font-family: inherit; }
+.oauth-deny { background: none; border: 1px solid var(--color-border); color: var(--color-text); }
+.oauth-allow { background: var(--color-primary, #6366F1); border: 1px solid transparent; color: #fff; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="oauth-card">
+  <h2><i class="fa-solid fa-plug"></i> Connect {{ client.client_name }}</h2>
+  <p>Signed in as <strong>{{ current_user.email or current_user.username }}</strong>.</p>
+  <p><strong>{{ client.client_name }}</strong> wants access to your WealthTrack data. If you allow it, it can:</p>
+  <ul>
+    <li>See all your accounts, positions, transactions, allocation targets and history</li>
+    <li>Record transactions (buys, sells, dividends and so on) in your accounts</li>
+    <li>Change your allocation targets</li>
+  </ul>
+  <p>It cannot see your password, change your login, or delete accounts. You can disconnect it at any time under
+     <a href="{{ url_for('oauth.connected_apps') }}">Connected apps</a>.</p>
+  <p>After you choose, you'll be sent back to <span class="oauth-host">{{ redirect_host }}</span>.</p>
+  <form method="post" action="{{ url_for('oauth.authorize') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% for k, v in params.items() %}{% if v %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endif %}{% endfor %}
+    <div class="oauth-actions">
+      <button type="submit" name="decision" value="deny" class="oauth-deny">Cancel</button>
+      <button type="submit" name="decision" value="allow" class="oauth-allow">Allow</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

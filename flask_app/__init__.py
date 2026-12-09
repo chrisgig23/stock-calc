@@ -307,6 +307,8 @@ from flask_app.routes.main import main_bp
 from flask_app.routes.admin import admin_bp
 from flask_app.routes.import_data import import_bp
 from flask_app.routes.schwab import schwab_bp
+from flask_app.mcp.oauth import oauth_bp
+from flask_app.mcp.server import mcp_bp
 
 app.register_blueprint(auth_bp)
 app.register_blueprint(accounts_bp)
@@ -317,6 +319,8 @@ app.register_blueprint(main_bp)
 app.register_blueprint(admin_bp)
 app.register_blueprint(import_bp)
 app.register_blueprint(schwab_bp)
+app.register_blueprint(oauth_bp)
+app.register_blueprint(mcp_bp)
 
 
 @app.errorhandler(CSRFError)
