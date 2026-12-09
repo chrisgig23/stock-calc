@@ -46,7 +46,7 @@ Last updated: 2026-12-08 19:30 UTC
 - [x] FIXED bug on test site: market values showed $0.00. Cause: Yahoo returns 429 to yfinance 0.2.41 (from the stale requirements.txt). PythonAnywhere actually runs yfinance 0.2.66 + curl_cffi 0.13.0, and also has resend 2.26.0 (emails!), websockets 15.0.1, protobuf 6.32.1 that requirements.txt lacks
   - [x] Installed PA's versions on the VM, requirements.txt now matches PA, restarted; all 20 held tickers price through the app's price cache, no more 429s
   - [x] Chris confirmed the dashboard looks right and said go (2026-12-08 21:11 UTC)
-- [ ] Optional: Chris logs in on https://test.wealthtrackapp.com and clicks around (it uses the VM's copy of the data from the 2026-12-08 dump; changes there are NOT on the live site)
+- [x] (superseded: test hostname removed Dec 9) Optional: Chris logs in on https://test.wealthtrackapp.com and clicks around (it uses the VM's copy of the data from the 2026-12-08 dump; changes there are NOT on the live site)
 
 ## Step 4: cutover (LIVE on the VM since 2026-12-08 ~21:13 UTC)
 - [x] SCHWAB_CALLBACK_URL already uses https://www.wealthtrackapp.com, so no change; root domain 301s to www at Cloudflare
@@ -57,15 +57,15 @@ Last updated: 2026-12-08 19:30 UTC
 - [x] (coordinator, 21:13 UTC) disable PythonAnywhere scheduled tasks (DCA reminders + snapshot)
 - [x] Enabled wealthtrack-dca-reminders.timer (next run 2026-12-09 14:30 UTC); snapshot timer next run 2026-12-08 21:30 UTC
 - [x] Verified 21:14 UTC: www.wealthtrackapp.com/home 200 from the VM (hit in the wealthtrack journal), /login redirects to https www, root 301s to www
-- [ ] Coordinator/Chris: disable the PythonAnywhere web app (keep a few days as fallback), then cancel the plan
-- [ ] Tomorrow: check the 21:30 snapshot run and the 14:30 DCA run in `journalctl -u wealthtrack-snapshot -u wealthtrack-dca-reminders`
+- [x] PythonAnywhere web app disabled (coordinator, Dec 8)
+- [ ] Chris cancels the PythonAnywhere plan (around Dec 15)
+- [x] (done in Step 6) Tomorrow: check the 21:30 snapshot run and the 14:30 DCA run in `journalctl -u wealthtrack-snapshot -u wealthtrack-dca-reminders`
 - [ ] Optional: add ENCRYPTION_KEY (not set on live today; Schwab tokens are stored unencrypted)
-- [ ] Update SCHWAB_CALLBACK_URL and the callback registered in the Schwab developer portal, if the host changes
-- [ ] Turn off the PythonAnywhere scheduled tasks (DCA reminders, daily snapshot)
-- [ ] Take a fresh dump on PythonAnywhere, then restore it on the VM (drop and recreate the `wealthtrack` db first)
-- [ ] Enable the timers: `sudo systemctl enable --now wealthtrack-dca-reminders.timer wealthtrack-snapshot.timer`
-- [ ] In the Cloudflare dashboard, point the www CNAME at c1961c01-5b5a-46a0-b088-222816a9f313.cfargotunnel.com (proxied); check the root domain redirect; then test login, dashboard, Schwab, email; check login, dashboard, Schwab, email
-- [ ] Disable the PythonAnywhere web app (keep it a few days as a fallback), then cancel the plan
+- [x] (not needed: callback already https://www.wealthtrackapp.com) Update SCHWAB_CALLBACK_URL
+- [x] (done 12-08 21:13 UTC) Turn off the PythonAnywhere scheduled tasks
+- [x] (done 12-08 ~21:13 UTC) Fresh dump restored on the VM
+- [x] (done 12-08) Timers enabled
+- [x] (done 12-08 21:13 UTC) In the Cloudflare dashboard, point the www CNAME at c1961c01-5b5a-46a0-b088-222816a9f313.cfargotunnel.com (proxied); check the root domain redirect; then test login, dashboard, Schwab, email; check login, dashboard, Schwab, email
 
 ## Step 5: protect against losing the VM (DB backups + Calibre backup to the NAS running)
 - [x] Looked at ~/calibre/backup-to-nas.sh: rsync over SSH (Tailscale) to calibre-backup@100.76.1.7:/volume1/Backups/calibre with key ~/.ssh/nasferatu_backup
@@ -90,4 +90,4 @@ Last updated: 2026-12-08 19:30 UTC
 ## Step 8: login 500 error (Dec 9, reported 15:35 UTC)
 - [x] Cause: unattended-upgrades updated Postgres 16.15 -> 16.16 at 06:38 UTC and restarted it; gunicorn kept dead pooled DB connections ("SSL connection has been closed unexpectedly"). Fix: SQLALCHEMY_ENGINE_OPTIONS pool_pre_ping + pool_recycle in flask_app/__init__.py, restarted 15:36 UTC; login POST path returns 302 (no 500), no OperationalError since
 - [x] LifeHub: restarted 15:37 UTC with pool_pre_ping + pool_recycle loaded (verified), 0 DB errors since; working tree in ~/lifehub left unchanged (edit reverted after restart)
-- [ ] LifeHub PR https://github.com/chrisgig23/lifehub/pull/12 (Chris to review/merge; until then a LifeHub restart drops the fix)
+- [x] LifeHub PR https://github.com/chrisgig23/lifehub/pull/12 merged 2026-12-09 15:51 UTC; ~/lifehub at the merge commit and lifehub restarted 15:51 UTC with the fix
