@@ -358,6 +358,45 @@ def suggest_purchases(user, account_id, cash_amount):
     }
 
 
+def compare_to_benchmark(user, account_id=None, period='1y', max_points=120):
+    """Time-weighted return vs S&P 500 (SPY) and 60/40 (SPY/AGG)."""
+    from flask_app.utils.benchmark import compare_for_accounts, BenchmarkError
+    accounts = [_get_account(user, account_id)] if account_id is not None else user.get_accounts()
+    try:
+        max_points = max(2, min(int(max_points or 120), 1000))
+    except (TypeError, ValueError):
+        raise ToolError('max_points must be an integer.')
+    try:
+        data = compare_for_accounts(accounts, period=period or '1y', max_points=max_points)
+    except BenchmarkError as e:
+        raise ToolError(str(e))
+    data['scope'] = 'all accounts' if account_id is None else f'account {accounts[0].id}'
+    # points as rows are easier for a model to read than parallel arrays
+    keys = list(data['series'])
+    data['points'] = [dict(date=d, **{k: data['series'][k][i] for k in keys})
+                      for i, d in enumerate(data.pop('labels'))]
+    data.pop('series')
+    data['units'] = 'cumulative return in percent since start_date'
+    return data
+
+
+def rebalance_plan(user, account_id, cash_amount=0, mode='cash_only'):
+    """Exact whole-share trades to bring an account back to its targets."""
+    from flask_app.utils.rebalance import plan_for_account, RebalanceError
+    acct = _get_account(user, account_id)
+    cash = _num(cash_amount, 'cash_amount') or 0.0
+    try:
+        plan = plan_for_account(acct, cash=cash, mode=mode or 'cash_only', price_fn=get_prices)
+    except RebalanceError as e:
+        raise ToolError(str(e))
+    plan['account_id'] = acct.id
+    plan['account_name'] = acct.account_name
+    plan['instructions'] = ('Nothing was recorded. Prices are live estimates. After the user places '
+                            'the trades at their broker, record each with record_transaction '
+                            '(after confirming the actual fill prices with the user).')
+    return plan
+
+
 # ---------------------------------------------------------------------------
 # write tools
 # ---------------------------------------------------------------------------

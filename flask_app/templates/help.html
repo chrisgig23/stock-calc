@@ -431,6 +431,7 @@
                     <li><strong>Per-account cards</strong> — A quick summary of each account's value and gain/loss with a link to dig in</li>
                 </ul>
                 <p>Prices on the Dashboard refresh each time the page loads. For the most current numbers, use the Refresh Market Data button inside an account.</p>
+                <p><strong>Make it yours:</strong> press <strong>Customize</strong> at the top right of the Dashboard. Tick the widgets you want, untick the ones you don't, and use the &uarr; &darr; arrows to change the order, then press <strong>Save</strong>. Two extra widgets are available: <strong>Benchmark comparison</strong> (on by default) and <strong>Allocation drift</strong> (off by default), which shows how far each account is from its targets. <strong>Reset to default</strong> brings back the original layout. Your layout is saved to your login, so it follows you to any device.</p>
             </div>
         </div>
 
@@ -477,6 +478,58 @@
             <div class="accordion-body">
                 <p>The Reports section provides a deeper breakdown of account performance — including realized gains and losses from closed positions, income from dividends, and a summary of fees and other activity.</p>
                 <p>Reports are built from your transaction history, so the more complete your transaction log, the more useful this section becomes. If you've only entered holdings without transactions, some report sections will be empty or limited.</p>
+            </div>
+        </div>
+
+        <div class="accordion-item" id="help-benchmark">
+            <button class="accordion-trigger">
+                <span>Benchmark Comparison — You vs. the Market</span>
+                <svg class="chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </button>
+            <div class="accordion-body">
+                <p>Benchmark comparison answers "would I have done better in an index fund?" It shows your return next to two common yardsticks over the same period:</p>
+                <ul>
+                    <li><strong>S&amp;P 500</strong> — the SPY ETF, a stand-in for the US stock market</li>
+                    <li><strong>60/40</strong> — 60% SPY and 40% AGG (US bonds), a classic balanced portfolio</li>
+                </ul>
+                <p><strong>Where to find it:</strong> on the Dashboard (all accounts together) and on each account's <strong>Reports</strong> page (that account only). Use the 3M / 6M / YTD / 1Y / All buttons to change the period.</p>
+                <p><strong>How it's calculated:</strong> your line is a <em>time-weighted return</em> built from the daily snapshots saved after each market close. Money you add or withdraw is not counted as gain or loss, so contributing $500 a month won't make you look like a genius. Benchmarks include reinvested dividends. Days where a price failed to load (a move of more than 25% in a day) are skipped.</p>
+                <p>It needs at least two daily snapshots. If you just started, check back after a few market days.</p>
+            </div>
+        </div>
+
+        <div class="accordion-item" id="help-rebalance">
+            <button class="accordion-trigger">
+                <span>Rebalance Planner — Exact Trades Back to Target</span>
+                <svg class="chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </button>
+            <div class="accordion-body">
+                <p>The Rebalance Planner turns allocation drift into a concrete list of trades, like "buy 3 VTI, buy 5 VXUS", in whole shares and within the cash you have. It needs allocation targets that add up to 100%.</p>
+                <p><strong>Where to find it:</strong> open an account, go to <strong>Actions &rarr; Rebalance Planner</strong>. There's also a link on the account's Allocation tab and on the Allocation page.</p>
+                <p><strong>How to use it:</strong></p>
+                <ol>
+                    <li>Enter any new cash you plan to add (optional).</li>
+                    <li>Pick a mode:
+                        <ul>
+                            <li><strong>Cash only</strong> — only buys underweight holdings with the new cash. Nothing is sold, so there's no tax hit. Best for taxable accounts.</li>
+                            <li><strong>Full rebalance</strong> — also sells overweight holdings so the account lands on target. Sales can be taxable, so this suits IRAs.</li>
+                        </ul>
+                    </li>
+                    <li>Press <strong>Plan trades</strong>. You'll see the trades, cash left over, and the largest drift before and after.</li>
+                    <li>Place the trades at your broker, then record them with <strong>Record Transaction</strong> or an import. The planner itself never changes your data.</li>
+                </ol>
+                <p><strong>Rebalance Planner vs. Purchase Planner:</strong> the Purchase Planner suggests buys for new cash and can record them at the current price in one click. The Rebalance Planner can also sell, shows before/after drift, and never records anything.</p>
+                <p>Prices are live (up to 15 minutes old), so dollar amounts are estimates. Only holdings marked as included in allocation take part.</p>
+            </div>
+        </div>
+
+        <div class="accordion-item" id="help-assistants">
+            <button class="accordion-trigger">
+                <span>Claude &amp; ChatGPT — Ask About Your Portfolio</span>
+                <svg class="chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </button>
+            <div class="accordion-body">
+                <p>You can connect Claude or ChatGPT to WealthTrack under <strong>Connected apps</strong> in the sidebar. Once connected, you can ask things like "How did my Roth IRA do against the S&amp;P 500 this year?" or "I have $500 to invest this month. What should I buy?" The assistant uses the same benchmark and rebalance calculations as the site, and asks you to confirm before it records anything.</p>
             </div>
         </div>
 
@@ -668,5 +721,15 @@ document.querySelectorAll('.help-accordion').forEach(function(accordion) {
     var first = accordion.querySelector('.accordion-item');
     if (first) first.classList.add('open');
 });
+
+// Deep links like /help#help-rebalance open that item
+if (location.hash) {
+    var target = document.querySelector(location.hash + '.accordion-item');
+    if (target) {
+        document.querySelectorAll('.accordion-item.open').forEach(function(el) { el.classList.remove('open'); });
+        target.classList.add('open');
+        target.scrollIntoView();
+    }
+}
 </script>
 {% endblock %}

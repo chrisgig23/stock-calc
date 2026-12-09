@@ -62,7 +62,7 @@
 }
 
 /* ── Charts grid ──────────────────────────────────────────── */
-.charts-grid {
+.dash-widgets {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 20px;
@@ -72,10 +72,10 @@
     min-width: 0;
 }
 @media (max-width: 960px) {
-    .charts-grid { grid-template-columns: 1fr 1fr; }
+    .dash-widgets { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 600px) {
-    .charts-grid { grid-template-columns: 1fr; }
+    .dash-widgets { grid-template-columns: 1fr; }
 }
 
 .chart-card {
@@ -171,19 +171,108 @@
     font-weight: 500;
 }
 .account-card-actions a:hover { text-decoration: underline; }
+
+.dw { min-width: 0; }
+.dw-full { grid-column: 1 / -1; }
+.dw .stat-row, .dw .account-cards-grid { margin-bottom: 0; }
+
+/* ── Customize panel ──────────────────────────────────────── */
+.dash-customize-btn { font-size: 0.85em; padding: 7px 14px; }
+.customize-panel {
+    background: var(--color-surface, #fff);
+    border: 1px solid var(--color-primary);
+    border-radius: 10px;
+    padding: 18px 20px;
+    margin-bottom: 24px;
+    max-width: 640px;
+    box-shadow: var(--shadow-md);
+}
+.customize-title { font-weight: 700; margin-bottom: 4px; }
+.customize-help { font-size: 0.85em; color: var(--color-text-secondary); margin: 0 0 12px; }
+.customize-list { list-style: none; padding: 0; margin: 0 0 14px; }
+.customize-list li {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 9px 4px; border-bottom: 1px solid var(--color-border);
+}
+.customize-list li:last-child { border-bottom: none; }
+.customize-list label { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; font-size: 0.9em; }
+.customize-list label input { margin-top: 3px; }
+.customize-list small { display: block; color: var(--color-text-secondary); font-size: 0.85em; margin-top: 1px; }
+.customize-move button {
+    background: none; border: 1px solid var(--color-border); border-radius: 5px; cursor: pointer;
+    width: 28px; height: 26px; color: var(--color-text-secondary); font-size: 0.9em;
+}
+.customize-move button:hover { border-color: var(--color-primary); color: var(--color-primary); }
+.customize-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.customize-reset { background: none; border: none; color: var(--color-text-secondary); text-decoration: underline;
+                   cursor: pointer; font-size: 0.85em; font-family: inherit; }
+.customize-status { font-size: 0.85em; color: var(--color-text-secondary); }
+
+/* ── Drift widget ─────────────────────────────────────────── */
+.drift-help { font-size: 0.85em; color: var(--color-text-secondary); margin: -6px 0 10px; }
+.drift-list { list-style: none; padding: 0; margin: 0; }
+.drift-list li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0;
+                 border-bottom: 1px solid var(--color-border); font-size: 0.9em; }
+.drift-list li:last-child { border-bottom: none; }
+.drift-list a { color: var(--color-primary); text-decoration: none; font-weight: 500; white-space: nowrap; }
+.drift-badge { margin-left: 6px; font-size: 0.85em; padding: 2px 7px; border-radius: 5px;
+               background: var(--color-hover, rgba(0,0,0,0.05)); }
+.drift-badge.drift-high { background: rgba(217,119,6,0.15); color: #b45309; font-weight: 600; }
 </style>
 {% endblock %}
 
 {% block content %}
 
 <div class="dash-header">
-    <h2>Portfolio Overview</h2>
-    <span class="dash-subtitle">All accounts &middot; Live prices</span>
+    <div>
+        <h2>Portfolio Overview</h2>
+        <span class="dash-subtitle">All accounts &middot; Live prices</span>
+    </div>
+    <button type="button" class="btn-ghost dash-customize-btn" id="customizeBtn" aria-expanded="false" aria-controls="customizePanel">
+        <i class="fa-solid fa-sliders"></i> Customize
+    </button>
+</div>
+
+{# ── Customize panel: show/hide and reorder widgets (saved per user) ── #}
+<div class="customize-panel" id="customizePanel" hidden>
+    <div class="customize-title">Customize your dashboard</div>
+    <p class="customize-help">Tick the widgets you want to see and use the arrows to change their order. Press <strong>Save</strong> when you're done. Only your dashboard changes.</p>
+    <ul class="customize-list" id="customizeList">
+        {% for w in widget_menu %}
+        <li data-id="{{ w.id }}">
+            <label>
+                <input type="checkbox" {% if w.visible %}checked{% endif %}>
+                <span><strong>{{ w.title }}</strong><small>{{ w.desc }}</small></span>
+            </label>
+            <span class="customize-move">
+                <button type="button" class="move-up" aria-label="Move {{ w.title }} up">&uarr;</button>
+                <button type="button" class="move-down" aria-label="Move {{ w.title }} down">&darr;</button>
+            </span>
+        </li>
+        {% endfor %}
+    </ul>
+    <div class="customize-actions">
+        <button type="button" class="btn-primary" id="customizeSave">Save</button>
+        <button type="button" class="btn-ghost" id="customizeCancel">Cancel</button>
+        <button type="button" class="customize-reset" id="customizeReset">Reset to default</button>
+        <span class="customize-status" id="customizeStatus" role="status"></span>
+    </div>
 </div>
 
 {% if has_holdings %}
 
-{# ── Top-level stat cards ────────────────────────────────── #}
+{% if not layout %}
+<div class="empty-chart" style="height:auto; padding:48px 0;">
+    All widgets are hidden. Press <strong>&nbsp;Customize&nbsp;</strong> to add some back.
+</div>
+{% endif %}
+
+<div class="dash-widgets">
+{% for w in layout %}
+
+{% if w == 'summary' %}
+{# ── Summary stat cards ──────────────────────────────────── #}
+<div class="dw dw-full">
 <div class="stat-row">
     <div class="stat-card">
         <div class="stat-label">Total Portfolio Value</div>
@@ -209,68 +298,93 @@
     {% endif %}
     {% endif %}
 </div>
-
-{# ── Charts ──────────────────────────────────────────────── #}
-<div class="charts-grid">
-
-    {# 1 — Allocation donut #}
-    <div class="chart-card">
-        <div class="chart-card-title">Allocation by Ticker</div>
-        <div class="chart-canvas-wrap">
-            <canvas id="allocChart"></canvas>
-        </div>
-    </div>
-
-    {# 2 — Portfolio Growth line #}
-    <div class="chart-card">
-        <div class="chart-card-title">Portfolio Growth</div>
-        <div class="chart-canvas-wrap">
-            {% if has_growth_data %}
-            <canvas id="growthChart"></canvas>
-            {% else %}
-            <div class="empty-chart">
-                <div>
-                    <div style="font-size:2.2em; margin-bottom:10px;">📈</div>
-                    No historical data yet.<br>
-                    <span style="font-size:0.9em; color:var(--color-text-secondary);">
-                        Generate history from your imported transactions:
-                    </span>
-                    <form method="POST" action="{{ url_for('market.snapshot_backfill') }}" style="margin-top:12px;">
-                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                        <button type="submit" style="
-                            background: var(--color-primary);
-                            color: #fff;
-                            border: none;
-                            border-radius: 7px;
-                            padding: 8px 18px;
-                            font-size: 0.84em;
-                            font-weight: 600;
-                            cursor: pointer;
-                            font-family: inherit;
-                        ">Build Growth Chart</button>
-                    </form>
-                </div>
-            </div>
-            {% endif %}
-        </div>
-    </div>
-
-    {# 3 — Top Performers horizontal bar #}
-    <div class="chart-card">
-        <div class="chart-card-title">Top Performers</div>
-        <div class="chart-canvas-wrap">
-            {% if performers != '[]' %}
-            <canvas id="perfChart"></canvas>
-            {% else %}
-            <div class="empty-chart">No cost basis data yet.</div>
-            {% endif %}
-        </div>
-    </div>
-
 </div>
 
+{% elif w == 'allocation' %}
+<div class="dw chart-card">
+    <div class="chart-card-title">Allocation by Ticker</div>
+    <div class="chart-canvas-wrap">
+        <canvas id="allocChart"></canvas>
+    </div>
+</div>
+
+{% elif w == 'growth' %}
+<div class="dw chart-card">
+    <div class="chart-card-title">Portfolio Growth</div>
+    <div class="chart-canvas-wrap">
+        {% if has_growth_data %}
+        <canvas id="growthChart"></canvas>
+        {% else %}
+        <div class="empty-chart">
+            <div>
+                <div style="font-size:2.2em; margin-bottom:10px;">📈</div>
+                No historical data yet.<br>
+                <span style="font-size:0.9em; color:var(--color-text-secondary);">
+                    Generate history from your imported transactions:
+                </span>
+                <form method="POST" action="{{ url_for('market.snapshot_backfill') }}" style="margin-top:12px;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" style="
+                        background: var(--color-primary);
+                        color: #fff;
+                        border: none;
+                        border-radius: 7px;
+                        padding: 8px 18px;
+                        font-size: 0.84em;
+                        font-weight: 600;
+                        cursor: pointer;
+                        font-family: inherit;
+                    ">Build Growth Chart</button>
+                </form>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% elif w == 'performers' %}
+<div class="dw chart-card">
+    <div class="chart-card-title">Top Performers</div>
+    <div class="chart-canvas-wrap">
+        {% if performers != '[]' %}
+        <canvas id="perfChart"></canvas>
+        {% else %}
+        <div class="empty-chart">No cost basis data yet.</div>
+        {% endif %}
+    </div>
+</div>
+
+{% elif w == 'benchmark' %}
+<div class="dw dw-full chart-card">
+    <div class="chart-card-title">Benchmark Comparison &middot; All Accounts</div>
+    {% set bm_account_id = none %}
+    {% include "_benchmark_widget.html" %}
+</div>
+
+{% elif w == 'drift' %}
+<div class="dw dw-full chart-card">
+    <div class="chart-card-title">Allocation Drift</div>
+    {% if drift_rows %}
+    <p class="drift-help">The holding furthest from its target in each account. Over 5 points usually means it's time to rebalance.</p>
+    <ul class="drift-list">
+        {% for d in drift_rows %}
+        <li>
+            <span><strong>{{ d.name }}</strong> &middot; {{ d.ticker }}
+                <span class="drift-badge {% if d.drift|abs >= 5 %}drift-high{% endif %}">{{ "%+.1f"|format(d.drift) }} pts</span></span>
+            <a href="{{ url_for('portfolio.rebalance', account_id=d.id) }}">Rebalance →</a>
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <div class="empty-chart" style="height:auto; padding:18px 0;">
+        No account has allocation targets that add up to 100% yet. Set them under an account's Allocation Targets.
+    </div>
+    {% endif %}
+</div>
+
+{% elif w == 'accounts' and account_cards %}
 {# ── Per-account summary cards (DASH2) ───────────────────── #}
-{% if account_cards %}
+<div class="dw dw-full">
 <div class="section-label">Accounts</div>
 <div class="account-cards-grid">
     {% for card in account_cards %}
@@ -304,7 +418,11 @@
     </div>
     {% endfor %}
 </div>
+</div>
 {% endif %}
+
+{% endfor %}
+</div>
 
 {# ── Chart.js scripts ────────────────────────────────────── #}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
@@ -317,6 +435,7 @@ const PALETTE = [
 
 // ── 1. Allocation donut ──────────────────────────────────────────────────
 (function() {
+    if (!document.getElementById('allocChart')) return;
     const labels = {{ pie_labels|safe }};
     const values = {{ pie_values|safe }};
     if (!labels.length) return;
@@ -362,6 +481,7 @@ const PALETTE = [
 // ── 2. Portfolio Growth line ─────────────────────────────────────────────
 {% if has_growth_data %}
 (function() {
+    if (!document.getElementById('growthChart')) return;
     const labels = {{ growth_labels|safe }};
     const values = {{ growth_values|safe }};
 
@@ -422,7 +542,7 @@ const PALETTE = [
 // ── 3. Top Performers horizontal bar ────────────────────────────────────
 (function() {
     const performers = {{ performers|safe }};
-    if (!performers.length) return;
+    if (!performers.length || !document.getElementById('perfChart')) return;
 
     const labels = performers.map(p => p.ticker);
     const values = performers.map(p => p.gain_pct);
@@ -479,4 +599,51 @@ const PALETTE = [
 </div>
 
 {% endif %}
+
+<script>
+(function () {
+    const btn = document.getElementById('customizeBtn');
+    const panel = document.getElementById('customizePanel');
+    const list = document.getElementById('customizeList');
+    const status = document.getElementById('customizeStatus');
+    const url = "{{ url_for('main.save_dashboard_layout') }}";
+    const token = (document.querySelector('meta[name="csrf-token"]') || {}).content || '';
+    const original = list.innerHTML;
+
+    function toggle(open) {
+        panel.hidden = !open;
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (open) panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+    btn.addEventListener('click', () => toggle(panel.hidden));
+    document.getElementById('customizeCancel').addEventListener('click', () => {
+        list.innerHTML = original; status.textContent = ''; toggle(false);
+    });
+    list.addEventListener('click', e => {
+        const li = e.target.closest('li');
+        if (!li) return;
+        if (e.target.classList.contains('move-up') && li.previousElementSibling) {
+            list.insertBefore(li, li.previousElementSibling);
+        } else if (e.target.classList.contains('move-down') && li.nextElementSibling) {
+            list.insertBefore(li.nextElementSibling, li);
+        }
+    });
+    function save(body) {
+        status.textContent = 'Saving…';
+        fetch(url, {
+            method: 'POST', credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': token },
+            body: JSON.stringify(body),
+        }).then(r => r.ok ? location.reload() : r.json().then(d => { throw new Error(d.error || 'Save failed'); }))
+          .catch(err => { status.textContent = 'Could not save: ' + err.message; });
+    }
+    document.getElementById('customizeSave').addEventListener('click', () => {
+        const ids = [...list.querySelectorAll('li')]
+            .filter(li => li.querySelector('input[type=checkbox]').checked)
+            .map(li => li.dataset.id);
+        save({ widgets: ids });
+    });
+    document.getElementById('customizeReset').addEventListener('click', () => save({ reset: true }));
+})();
+</script>
 {% endblock %}

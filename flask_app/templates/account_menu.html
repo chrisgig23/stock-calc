@@ -617,7 +617,10 @@ document.addEventListener('DOMContentLoaded', function() {
             </table>
         </div>
     </div>
-    <div style="margin-top:10px; text-align:right;">
+    <div style="margin-top:10px; display:flex; justify-content:flex-end; gap:18px; flex-wrap:wrap;">
+        <a href="{{ url_for('portfolio.rebalance', account_id=account.id) }}" style="font-size:0.85rem; color:var(--color-primary);">
+            Plan trades to rebalance →
+        </a>
         <a href="{{ url_for('portfolio.adjust_allocation', account_id=account.id) }}" style="font-size:0.85rem; color:var(--color-primary);">
             Adjust target allocations →
         </a>
@@ -650,6 +653,14 @@ document.addEventListener('DOMContentLoaded', function() {
             <div>
                 <div class="action-title">Purchase Planner</div>
                 <div class="action-desc">Optional target-based tool for ETF or model-portfolio buy suggestions</div>
+            </div>
+        </a>
+
+        <a href="{{ url_for('portfolio.rebalance', account_id=account.id) }}" class="action-card">
+            <div class="action-icon"><i class="fa-solid fa-scale-balanced"></i></div>
+            <div>
+                <div class="action-title">Rebalance Planner</div>
+                <div class="action-desc">Exact trades to get back to your targets, with or without selling</div>
             </div>
         </a>
 
@@ -689,7 +700,7 @@ document.addEventListener('DOMContentLoaded', function() {
             <div class="action-icon"><i class="fa-solid fa-chart-column"></i></div>
             <div>
                 <div class="action-title">Reports</div>
-                <div class="action-desc">Portfolio growth chart and performance analytics</div>
+                <div class="action-desc">Growth chart, performance, and how you compare with the S&amp;P 500</div>
             </div>
         </a>
 

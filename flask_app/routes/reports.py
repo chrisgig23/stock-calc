@@ -94,17 +94,6 @@ def view_reports(account_id):
         'sell_proceeds':      realized_gain,
     }
 
-    # ── SPY benchmark for chart ───────────────────────────────────────────
-    # Fetch current SPY price and build a simple benchmark overlay if we have snapshots
-    spy_chart_values = []
-    if snapshots:
-        spy_price_now = get_price('SPY')
-        if spy_price_now and spy_price_now > 0 and start_value:
-            # Approximate SPY performance as a multiplier from start date
-            # We don't have historical SPY prices in our DB, so we annotate the
-            # start/end growth ratio as a reference text rather than a full series.
-            spy_gain_approx = None  # placeholder — would need historical data for full line
-
     return render_template(
         'reports.html',
         account=account,
@@ -121,3 +110,30 @@ def view_reports(account_id):
         abs_max=abs_max,
         txn_summary=txn_summary,
     )
+
+
+# ---------------------------------------------------------------------------
+# Benchmark comparison (JSON for the Reports page and the Dashboard widget)
+# ---------------------------------------------------------------------------
+
+@reports_bp.route('/benchmark/data', methods=['GET'])
+@login_required
+def benchmark_data():
+    """Time-weighted return vs S&P 500 and 60/40.
+
+    Query: account_id (optional; omit for all accounts), period (1m|3m|6m|ytd|1y|all).
+    """
+    from flask import request, jsonify
+    from flask_app.utils.benchmark import compare_for_accounts, BenchmarkError, DEFAULT_PERIOD
+
+    accounts = current_user.get_accounts()
+    account_id = request.args.get('account_id', type=int)
+    if account_id is not None:
+        accounts = [a for a in accounts if a.id == account_id]
+        if not accounts:
+            return jsonify(error='Account not found.'), 404
+    period = request.args.get('period', DEFAULT_PERIOD)
+    try:
+        return jsonify(compare_for_accounts(accounts, period=period, max_points=300))
+    except BenchmarkError as e:
+        return jsonify(error=str(e)), 200

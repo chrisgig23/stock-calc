@@ -31,6 +31,8 @@ class User(UserMixin, db.Model):
 
     # ── Display preferences ───────────────────────────────────────────────
     dark_mode                = db.Column(db.Boolean, nullable=False, default=False)
+    # JSON list of dashboard widget ids, in display order; NULL = default layout
+    dashboard_layout         = db.Column(db.Text, nullable=True)
 
     # ── Signup tracking ───────────────────────────────────────────────────
     invite_code_used         = db.Column(db.String(100), nullable=True)   # code used at signup

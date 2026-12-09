@@ -2,6 +2,7 @@ from flask import Blueprint, redirect, url_for, render_template, request, send_f
 from flask_login import current_user, login_required
 from flask_app import db
 from flask_app.models import Account, PortfolioSnapshot
+from flask_app.utils.dashboard_layout import get_layout, clean_layout, widget_menu
 from flask_app.utils.price_cache import get_prices
 from collections import defaultdict
 from datetime import date
@@ -132,8 +133,15 @@ def dashboard():
             'unrealized_pct':     acct_unreal_pct,
         })
 
+    # ── Allocation drift per account (for the optional "drift" widget) ───
+    layout = get_layout(current_user)
+    drift_rows = _drift_rows(accounts, prices) if 'drift' in layout else []
+
     return render_template(
         "dashboard.html",
+        layout              = layout,
+        widget_menu         = widget_menu(layout),
+        drift_rows          = drift_rows,
         account_cards       = account_cards,
         pie_labels          = json.dumps(pie_labels),
         pie_values          = json.dumps(pie_values),
@@ -147,6 +155,46 @@ def dashboard():
         total_unrealized    = total_unrealized,
         total_unrealized_pct = total_unrealized_pct,
     )
+
+
+def _drift_rows(accounts, prices):
+    """Largest gap between current and target % for each account that has targets."""
+    rows = []
+    for account in accounts:
+        included = [h for h in account.holdings if h.isincluded]
+        tickers = {h.ticker for h in included}
+        targets = {a.name: a.target for a in account.allocations if a.name in tickers}
+        if not targets or abs(sum(targets.values()) - 100) > 0.01:
+            continue
+        values = defaultdict(float)
+        for h in included:
+            values[h.ticker] += h.quantity * prices.get(h.ticker, 0.0)
+        total = sum(values.values())
+        if total <= 0:
+            continue
+        worst = max(tickers, key=lambda t: abs(values[t] / total * 100 - targets.get(t, 0)))
+        drift = values[worst] / total * 100 - targets.get(worst, 0)
+        rows.append({'id': account.id, 'name': account.account_name,
+                     'ticker': worst, 'drift': round(drift, 1)})
+    rows.sort(key=lambda r: -abs(r['drift']))
+    return rows
+
+
+@main_bp.route('/dashboard/layout', methods=['POST'])
+@login_required
+def save_dashboard_layout():
+    """Save which dashboard widgets this user sees, in order. {"reset": true} restores the default."""
+    data = request.get_json(silent=True) or {}
+    if data.get('reset'):
+        current_user.dashboard_layout = None
+    else:
+        try:
+            ids = clean_layout(data.get('widgets'))
+        except ValueError as e:
+            return jsonify(error=str(e)), 400
+        current_user.dashboard_layout = json.dumps(ids)
+    db.session.commit()
+    return jsonify(ok=True, widgets=get_layout(current_user))
 
 
 @main_bp.route('/help')

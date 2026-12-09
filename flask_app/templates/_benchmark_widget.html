@@ -1,0 +1,121 @@
+{#
+  Benchmark comparison widget. Include with:
+    {% set bm_account_id = account.id %}   (or none for all accounts)
+    {% include "_benchmark_widget.html" %}
+  Needs Chart.js loaded on the page. Data comes from /benchmark/data.
+#}
+<div class="bm-widget" data-url="{{ url_for('reports.benchmark_data') }}"
+     data-account-id="{{ bm_account_id if bm_account_id is defined and bm_account_id else '' }}">
+    <div class="bm-head">
+        <div class="bm-periods" role="group" aria-label="Period">
+            {% for key, label in [('3m','3M'), ('6m','6M'), ('ytd','YTD'), ('1y','1Y'), ('all','All')] %}
+            <button type="button" class="bm-period{% if key == '1y' %} active{% endif %}" data-period="{{ key }}">{{ label }}</button>
+            {% endfor %}
+        </div>
+    </div>
+    <div class="bm-summary"></div>
+    <div class="bm-canvas-wrap"><canvas></canvas></div>
+    <div class="bm-msg" hidden></div>
+    <details class="bm-how">
+        <summary>How is this calculated?</summary>
+        <p>Your line is a <strong>time-weighted return</strong> built from the daily snapshots saved after each market close.
+        Money you add or withdraw is not counted as gain or loss, so the comparison is fair even if you contribute every month.</p>
+        <p><strong>S&amp;P 500</strong> uses SPY. <strong>60/40</strong> is 60% SPY and 40% AGG (US bonds), rebalanced daily.
+        Both include reinvested dividends.</p>
+        <p class="bm-notes"></p>
+        <p><a href="{{ url_for('main.help_page') }}#help-benchmark">More in Help</a></p>
+    </details>
+</div>
+
+<style>
+.bm-head { display:flex; justify-content:flex-end; margin:-4px 0 10px; }
+.bm-periods { display:inline-flex; border:1px solid var(--color-border); border-radius:7px; overflow:hidden; }
+.bm-period { background:none; border:none; padding:4px 10px; font-size:0.78em; cursor:pointer;
+             color:var(--color-text-secondary); font-family:inherit; }
+.bm-period + .bm-period { border-left:1px solid var(--color-border); }
+.bm-period.active { background:var(--color-primary); color:#fff; }
+.bm-summary { display:flex; flex-wrap:wrap; gap:10px 22px; margin-bottom:12px; font-size:0.86em; }
+.bm-summary .bm-item { display:flex; align-items:baseline; gap:6px; }
+.bm-summary .bm-dot { width:10px; height:10px; border-radius:50%; display:inline-block; }
+.bm-summary .bm-val { font-weight:700; }
+.bm-summary .bm-diff { font-size:0.85em; color:var(--color-text-secondary); }
+.bm-canvas-wrap { position:relative; height:260px; }
+.bm-msg { padding:40px 10px; text-align:center; color:var(--color-text-secondary); font-size:0.88em; }
+.bm-how { margin-top:10px; font-size:0.82em; color:var(--color-text-secondary); }
+.bm-how summary { cursor:pointer; color:var(--color-primary); }
+.bm-how p { margin:6px 0; line-height:1.5; }
+</style>
+
+<script>
+(function () {
+    const root = document.currentScript.previousElementSibling.previousElementSibling;
+    const COLORS = { portfolio: '#6366F1', sp500: '#D97706', '6040': '#0891B2' };
+    const NAMES  = { portfolio: 'You', sp500: 'S&P 500', '6040': '60/40' };
+    let chart = null;
+
+    function pct(v) { return v == null ? '—' : (v >= 0 ? '+' : '') + v.toFixed(2) + '%'; }
+    function fmtDate(d) {
+        return new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: '2-digit' });
+    }
+    function show(msg) {
+        root.querySelector('.bm-msg').hidden = !msg;
+        root.querySelector('.bm-msg').textContent = msg || '';
+        root.querySelector('.bm-canvas-wrap').style.display = msg ? 'none' : '';
+        if (msg) root.querySelector('.bm-summary').innerHTML = '';
+    }
+
+    function render(data) {
+        if (data.error) { show(data.error); return; }
+        show('');
+        const s = data.summary;
+        const keys = ['portfolio', 'sp500', '6040'].filter(k => k in data.series);
+        root.querySelector('.bm-summary').innerHTML = keys.map(k => {
+            const diff = (k !== 'portfolio' && s[k] && s[k].difference_pct_points != null)
+                ? `<span class="bm-diff">you ${s[k].difference_pct_points >= 0 ? 'beat it by' : 'trail by'} ${Math.abs(s[k].difference_pct_points).toFixed(2)} pts</span>` : '';
+            return `<span class="bm-item"><span class="bm-dot" style="background:${COLORS[k]}"></span>
+                    ${NAMES[k]} <span class="bm-val">${pct(s[k] ? s[k].return_pct : null)}</span> ${diff}</span>`;
+        }).join('');
+        root.querySelector('.bm-notes').textContent =
+            `Period: ${data.start_date} to ${data.end_date}. ` + data.notes.slice(2).join(' ');
+
+        const datasets = keys.map(k => ({
+            label: NAMES[k], data: data.series[k], borderColor: COLORS[k],
+            borderWidth: k === 'portfolio' ? 2.5 : 1.8, borderDash: k === 'portfolio' ? [] : [5, 4],
+            pointRadius: 0, pointHoverRadius: 4, tension: 0.25, fill: false, spanGaps: true,
+        }));
+        if (chart) chart.destroy();
+        chart = new Chart(root.querySelector('canvas'), {
+            type: 'line',
+            data: { labels: data.labels.map(fmtDate), datasets },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${pct(c.parsed.y)}` } },
+                },
+                scales: {
+                    x: { ticks: { maxTicksLimit: 7, font: { size: 10 } }, grid: { display: false } },
+                    y: { ticks: { callback: v => v + '%', font: { size: 10 } }, grid: { color: 'rgba(0,0,0,0.05)' } },
+                },
+            },
+        });
+    }
+
+    function load(period) {
+        const params = new URLSearchParams({ period });
+        if (root.dataset.accountId) params.set('account_id', root.dataset.accountId);
+        show('Loading benchmark…');
+        fetch(root.dataset.url + '?' + params, { credentials: 'same-origin' })
+            .then(r => r.json()).then(render)
+            .catch(() => show('Could not load the comparison. Try again in a minute.'));
+    }
+
+    root.querySelectorAll('.bm-period').forEach(btn => btn.addEventListener('click', () => {
+        root.querySelectorAll('.bm-period').forEach(b => b.classList.toggle('active', b === btn));
+        load(btn.dataset.period);
+    }));
+    function start() { if (window.Chart) load('1y'); else setTimeout(start, 100); }
+    start();
+})();
+</script>

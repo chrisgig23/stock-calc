@@ -137,7 +137,7 @@ def test_full_flow_and_tools():
     assert c.post('/mcp', json={'jsonrpc': '2.0', 'method': 'notifications/initialized'},
                   headers={'Authorization': f'Bearer {at}'}).status_code == 202
     names = [t['name'] for t in rpc(c, at, 'tools/list').json['result']['tools']]
-    assert len(names) == 10 and 'record_transaction' in names
+    assert len(names) == 12 and 'record_transaction' in names and 'rebalance_plan' in names
 
     accts = call(c, at, 'list_accounts')['structuredContent']['accounts']
     assert [a['account_id'] for a in accts] == [a1, a2]        # never the other user's

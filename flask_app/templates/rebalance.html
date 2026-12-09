@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% block title %}WealthTrack — Rebalance Planner · {{ account.account_name }}{% endblock %}
+
+{% block styles %}
+<style>
+.rb-header { margin-bottom: 18px; }
+.rb-header h2 { margin: 2px 0 4px; font-size: 1.35rem; }
+.rb-back { font-size: 0.875rem; color: var(--color-primary); text-decoration: none; }
+.rb-intro { color: var(--color-text-secondary); font-size: 0.9em; max-width: 720px; line-height: 1.55; margin: 0; }
+.rb-intro a, .rb-foot a { color: var(--color-primary); }
+
+.rb-card {
+    background: var(--color-surface, #fff);
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    padding: 22px 26px;
+    margin: 18px 0 22px;
+    max-width: 720px;
+}
+.rb-form { display: grid; gap: 16px; }
+.rb-form label.rb-label {
+    display: block; font-size: 0.78em; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.05em; color: var(--color-text-secondary); margin-bottom: 6px;
+}
+.rb-form input[type="text"] {
+    width: 200px; padding: 8px 10px; border: 1px solid var(--color-border); border-radius: 7px;
+    font-size: 0.95em; background: var(--color-surface); color: var(--color-text); font-family: inherit;
+}
+.rb-hint { font-size: 0.8em; color: var(--color-text-secondary); margin-top: 4px; }
+.rb-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (max-width: 600px) { .rb-modes { grid-template-columns: 1fr; } }
+.rb-mode {
+    display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--color-border);
+    border-radius: 8px; padding: 12px 14px; cursor: pointer; font-size: 0.88em;
+}
+.rb-mode:has(input:checked) { border-color: var(--color-primary); background: rgba(99,102,241,0.06); }
+.rb-mode input { margin-top: 3px; }
+.rb-mode strong { display: block; margin-bottom: 2px; }
+.rb-mode span { color: var(--color-text-secondary); line-height: 1.4; }
+
+.rb-error {
+    background: rgba(220,38,38,0.07); border: 1px solid rgba(220,38,38,0.3); color: var(--color-danger);
+    border-radius: 8px; padding: 12px 16px; max-width: 720px; margin-bottom: 18px; font-size: 0.9em;
+}
+.rb-error a { color: inherit; font-weight: 600; }
+
+.rb-totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 18px; }
+.rb-stat { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 10px; padding: 12px 16px; }
+.rb-stat-label { font-size: 0.7rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-text-secondary); }
+.rb-stat-value { font-size: 1.2rem; font-weight: 700; margin-top: 4px; }
+
+.rb-trades { list-style: none; padding: 0; margin: 0 0 18px; display: grid; gap: 8px; max-width: 720px; }
+.rb-trades li {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 8px; padding: 10px 14px;
+}
+.rb-pill { font-size: 0.72em; font-weight: 700; text-transform: uppercase; padding: 3px 8px; border-radius: 5px; margin-right: 8px; }
+.rb-pill.buy  { background: rgba(26,122,62,0.12); color: #1a7a3e; }
+.rb-pill.sell { background: rgba(220,38,38,0.1); color: var(--color-danger); }
+.rb-none { color: var(--color-text-secondary); font-size: 0.9em; margin-bottom: 18px; }
+
+.rb-table { width: 100%; border-collapse: collapse; font-size: 0.86em; background: var(--color-surface);
+            border: 1px solid var(--color-border); border-radius: 10px; overflow: hidden; }
+.rb-table th { font-size: 0.72em; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-text-secondary);
+               text-align: right; padding: 10px 12px; border-bottom: 1px solid var(--color-border); }
+.rb-table td { text-align: right; padding: 9px 12px; border-bottom: 1px solid var(--color-border); }
+.rb-table th:first-child, .rb-table td:first-child { text-align: left; }
+.rb-table td:first-child { font-weight: 600; }
+.rb-table tr:last-child td { border-bottom: none; }
+.rb-table-wrap { overflow-x: auto; margin-bottom: 14px; }
+.pos { color: #1a7a3e; } .neg { color: var(--color-danger); }
+.rb-foot { font-size: 0.82em; color: var(--color-text-secondary); line-height: 1.55; max-width: 720px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="rb-header">
+    <a class="rb-back" href="{{ url_for('accounts.view_account', account_id=account.id) }}">← {{ account.account_name }}</a>
+    <h2>Rebalance Planner</h2>
+    <p class="rb-intro">
+        Get the exact trades that bring this account back to its
+        <a href="{{ url_for('portfolio.adjust_allocation', account_id=account.id) }}">allocation targets</a>,
+        in whole shares. Enter any new cash you plan to add, pick a mode, and press <strong>Plan trades</strong>.
+        Nothing is recorded: place the trades at your broker, then log them with
+        <a href="{{ url_for('portfolio.record_transaction', account_id=account.id) }}">Record Transaction</a> or an import.
+    </p>
+</div>
+
+<div class="rb-card">
+    <form class="rb-form" method="get" action="{{ url_for('portfolio.rebalance', account_id=account.id) }}">
+        <div>
+            <label class="rb-label" for="cash">New cash to invest (optional)</label>
+            <input type="text" id="cash" name="cash" inputmode="decimal" placeholder="0" value="{{ cash }}">
+            <div class="rb-hint">Leave empty to rebalance with what's already invested.</div>
+        </div>
+        <div>
+            <span class="rb-label" style="display:block; font-size:0.78em; font-weight:600; text-transform:uppercase; letter-spacing:0.05em; color:var(--color-text-secondary); margin-bottom:6px;">Mode</span>
+            <div class="rb-modes">
+                <label class="rb-mode">
+                    <input type="radio" name="mode" value="cash_only" {% if mode == 'cash_only' %}checked{% endif %}>
+                    <div><strong>Cash only</strong><span>Only buys underweight holdings with new cash. Nothing is sold, so no taxes. Best for taxable accounts.</span></div>
+                </label>
+                <label class="rb-mode">
+                    <input type="radio" name="mode" value="full" {% if mode == 'full' %}checked{% endif %}>
+                    <div><strong>Full rebalance</strong><span>Also sells overweight holdings to land on target. Sales can be taxable, so best for IRAs.</span></div>
+                </label>
+            </div>
+        </div>
+        <div><button type="submit" class="btn btn-primary">Plan trades</button></div>
+    </form>
+</div>
+
+{% if error %}
+<div class="rb-error">
+    {{ error }}
+    {% if 'targets' in error %}<br><a href="{{ url_for('portfolio.adjust_allocation', account_id=account.id) }}">Set allocation targets →</a>{% endif %}
+</div>
+{% endif %}
+
+{% if plan %}
+<div class="rb-totals">
+    {% if plan.new_cash %}<div class="rb-stat"><div class="rb-stat-label">New cash</div><div class="rb-stat-value">${{ "{:,.2f}".format(plan.new_cash) }}</div></div>{% endif %}
+    {% if plan.mode == 'full' %}<div class="rb-stat"><div class="rb-stat-label">From sales</div><div class="rb-stat-value">${{ "{:,.2f}".format(plan.sell_proceeds) }}</div></div>{% endif %}
+    <div class="rb-stat"><div class="rb-stat-label">Spent on buys</div><div class="rb-stat-value">${{ "{:,.2f}".format(plan.buy_cost) }}</div></div>
+    <div class="rb-stat"><div class="rb-stat-label">Cash left over</div><div class="rb-stat-value">${{ "{:,.2f}".format(plan.leftover_cash) }}</div></div>
+    <div class="rb-stat"><div class="rb-stat-label">Largest drift</div>
+        <div class="rb-stat-value">{{ "%.1f"|format(plan.max_drift_now_pct) }}% → {{ "%.1f"|format(plan.max_drift_after_pct) }}%</div></div>
+</div>
+
+<div class="section-label" style="font-size:0.76em; font-weight:600; text-transform:uppercase; letter-spacing:0.07em; color:var(--color-text-secondary); margin-bottom:10px;">Trades to place</div>
+{% if plan.trades %}
+<ul class="rb-trades">
+    {% for t in plan.trades %}
+    <li>
+        <span><span class="rb-pill {{ t.action }}">{{ t.action }}</span><strong>{{ t.shares }}</strong> {{ t.ticker }} at about ${{ "{:,.2f}".format(t.price) }}</span>
+        <span>${{ "{:,.2f}".format(t.amount) }}</span>
+    </li>
+    {% endfor %}
+</ul>
+{% else %}
+<p class="rb-none">
+    No trades needed: no whole-share trade would bring this account closer to its targets
+    {%- if plan.mode == 'cash_only' and not plan.new_cash %}. In cash-only mode, enter some new cash or switch to Full rebalance{% endif %}.
+</p>
+{% endif %}
+
+<details {% if not plan.trades %}open{% endif %}>
+    <summary style="cursor:pointer; color:var(--color-primary); font-size:0.88em; margin-bottom:10px;">Before and after, by holding</summary>
+    <div class="rb-table-wrap">
+    <table class="rb-table">
+        <thead><tr><th>Ticker</th><th>Price</th><th>Shares now</th><th>Now</th><th>Target</th><th>Trade</th><th>After</th><th>Drift after</th></tr></thead>
+        <tbody>
+        {% for r in plan.rows %}
+        <tr>
+            <td>{{ r.ticker }}</td>
+            <td>${{ "{:,.2f}".format(r.price) }}</td>
+            <td>{{ "{:,.4g}".format(r.shares_now) }}</td>
+            <td>{{ "%.1f"|format(r.pct_now) }}%</td>
+            <td>{{ "%.1f"|format(r.target_pct) }}%</td>
+            <td class="{% if r.action == 'buy' %}pos{% elif r.action == 'sell' %}neg{% endif %}">
+                {% if r.action == 'hold' %}—{% else %}{{ '+' if r.action == 'buy' else '−' }}{{ r.shares }}{% endif %}</td>
+            <td>{{ "%.1f"|format(r.pct_after) }}%</td>
+            <td>{{ "%+.1f"|format(r.drift_after_pct) }}%</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    </div>
+</details>
+
+<p class="rb-foot">
+    Prices are live (up to 15 minutes old), so the amounts are estimates. Only holdings marked
+    <em>included</em> in allocation take part. {% if plan.note %}{{ plan.note }}{% endif %}
+    <a href="{{ url_for('main.help_page') }}#help-rebalance">How the planner works</a>
+</p>
+{% endif %}
+{% endblock %}

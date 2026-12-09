@@ -111,6 +111,34 @@ TOOLS = [
         'annotations': _RO, 'fn': T.suggest_purchases,
     },
     {
+        'name': 'compare_to_benchmark',
+        'title': 'Compare to benchmark',
+        'description': 'Time-weighted return of one account (or all accounts) vs the S&P 500 (SPY) and a '
+                       '60/40 portfolio (60% SPY, 40% AGG) over the same period, from daily snapshots. '
+                       'Contributions are not counted as gains. Returns summary and daily points.',
+        'inputSchema': {'type': 'object', 'properties': {
+            'account_id': {**_ACCOUNT_ID, 'description': 'Account id from list_accounts. Omit for all accounts.'},
+            'period': {'type': 'string', 'enum': ['1m', '3m', '6m', 'ytd', '1y', 'all'], 'default': '1y'},
+            'max_points': {'type': 'integer', 'minimum': 2, 'maximum': 1000, 'default': 120},
+        }},
+        'annotations': {**_RO, 'idempotentHint': False, 'openWorldHint': True}, 'fn': T.compare_to_benchmark,
+    },
+    {
+        'name': 'rebalance_plan',
+        'title': 'Rebalance plan',
+        'description': 'Exact whole-share trades that bring one account back to its allocation targets. '
+                       'mode "cash_only" only buys underweight holdings with cash_amount (no sales, no tax); '
+                       'mode "full" also sells overweight holdings (best for IRAs). Returns trades, '
+                       'before/after % per holding and leftover cash. Records nothing.',
+        'inputSchema': {'type': 'object', 'properties': {
+            'account_id': _ACCOUNT_ID,
+            'cash_amount': {'type': 'number', 'minimum': 0, 'default': 0,
+                            'description': 'New cash to invest, in dollars.'},
+            'mode': {'type': 'string', 'enum': ['cash_only', 'full'], 'default': 'cash_only'},
+        }, 'required': ['account_id']},
+        'annotations': _RO, 'fn': T.rebalance_plan,
+    },
+    {
         'name': 'record_transaction',
         'title': 'Record transaction',
         'description': 'Record a transaction in one account. A buy adds shares and cost basis to the '

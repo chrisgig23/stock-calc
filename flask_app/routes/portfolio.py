@@ -1,4 +1,4 @@
-from flask import Blueprint, render_template, redirect, url_for, request, flash, jsonify, Response
+from flask import Blueprint, render_template, redirect, url_for, request, flash, jsonify, Response, abort
 from flask_login import login_required, current_user
 from flask_app import db
 from flask_app.models import (Account, Holding, Transaction, Allocation,
@@ -353,6 +353,40 @@ def _get_suggested_purchases(account, included_holdings, cash_value):
         })
 
     return suggestions, round(budget_used, 2)
+
+
+# ---------------------------------------------------------------------------
+# Rebalance Planner  (exact whole-share trades back to target)
+# ---------------------------------------------------------------------------
+
+@portfolio_bp.route('/rebalance/<int:account_id>', methods=['GET'])
+@login_required
+def rebalance(account_id):
+    """Plan buys (and optionally sells) to bring an account back to its targets.
+
+    Read-only: uses GET so nothing is recorded. Query: cash, mode (cash_only|full).
+    """
+    from flask_app.utils.rebalance import plan_for_account, RebalanceError, MODES
+    account = next((a for a in current_user.get_accounts() if a.id == account_id), None)
+    if account is None:
+        abort(404)
+
+    mode = request.args.get('mode', 'cash_only')
+    if mode not in MODES:
+        mode = 'cash_only'
+    cash_raw = (request.args.get('cash') or '').replace('$', '').replace(',', '').strip()
+    plan, error = None, None
+    if 'mode' in request.args:          # form was submitted
+        try:
+            cash = float(cash_raw) if cash_raw else 0.0
+            plan = plan_for_account(account, cash=cash, mode=mode)
+        except ValueError:
+            error = 'New cash must be a number, like 500 or 1250.50.'
+        except RebalanceError as e:
+            error = str(e)
+
+    return render_template('rebalance.html', account=account, plan=plan, error=error,
+                           mode=mode, cash=cash_raw, modes=MODES)
 
 
 # ---------------------------------------------------------------------------

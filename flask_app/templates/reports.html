@@ -242,6 +242,21 @@
     {% endif %}
 </div>
 
+{# ── Benchmark comparison ─────────────────────────────────────────────── #}
+{% if snapshots|length >= 2 %}
+<div class="rpt-section" id="benchmark">
+    <div class="rpt-section-title">
+        <i class="fa-solid fa-scale-balanced"></i> Compared with the Market
+    </div>
+    <p style="font-size:0.85rem; color:var(--color-text-secondary); margin:-4px 0 12px;">
+        How this account's return compares with the S&amp;P 500 and a classic 60/40 stock/bond mix over the same period.
+        Pick a period on the right.
+    </p>
+    {% set bm_account_id = account.id %}
+    {% include "_benchmark_widget.html" %}
+</div>
+{% endif %}
+
 {# ── Per-Holding Performance Table ────────────────────────────────────── #}
 {% if holdings_perf %}
 <div class="rpt-section">
