@@ -86,3 +86,6 @@ Last updated: 2026-12-08 19:30 UTC
 
 ## Step 7: test email (Dec 9)
 - [x] Sent ONE test DCA reminder email to Chris (15:19 UTC) with the app's own send_dca_reminder_email + Resend from the VM; Resend accepted it; no other users, no DB writes
+
+## Step 8: login 500 error (Dec 9, reported 15:35 UTC)
+- [~] Find the cause of "Internal Server Error" on login in the wealthtrack journal, fix, verify
