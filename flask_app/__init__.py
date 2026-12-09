@@ -36,6 +36,10 @@ class Config:
         else os.getenv('DATABASE_URL')
     )
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+    # Check pooled connections before use and recycle them every 30 min, so a
+    # Postgres restart (e.g. an automatic security update) can't leave the app
+    # holding dead connections that turn every request into a 500.
+    SQLALCHEMY_ENGINE_OPTIONS = {'pool_pre_ping': True, 'pool_recycle': 1800}
 
     # ── Secret key ──────────────────────────────────────────────────────
     SECRET_KEY = (os.getenv('SECRET_KEY') or 'dev-key-for-local-testing-only').encode('utf-8', 'replace')

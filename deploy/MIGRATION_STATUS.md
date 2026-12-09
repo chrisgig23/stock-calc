@@ -88,4 +88,4 @@ Last updated: 2026-12-08 19:30 UTC
 - [x] Sent ONE test DCA reminder email to Chris (15:19 UTC) with the app's own send_dca_reminder_email + Resend from the VM; Resend accepted it; no other users, no DB writes
 
 ## Step 8: login 500 error (Dec 9, reported 15:35 UTC)
-- [~] Find the cause of "Internal Server Error" on login in the wealthtrack journal, fix, verify
+- [~] Cause: unattended-upgrades updated Postgres 16.15 -> 16.16 at 06:38 UTC and restarted it; gunicorn kept dead pooled DB connections ("SSL connection has been closed unexpectedly"). Fix: SQLALCHEMY_ENGINE_OPTIONS pool_pre_ping + pool_recycle in flask_app/__init__.py, restart wealthtrack, verify login query
