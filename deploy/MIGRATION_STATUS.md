@@ -78,7 +78,8 @@ Last updated: 2026-12-08 19:30 UTC
 - [x] Restored the NAS copy of wealthtrack into a scratch db: counts match (3/7/34/169/2250/30); scratch db dropped
 - [x] Code is on GitHub (branch claude/project-thread-xu9stn) so `deploy/setup.sh` can rebuild on any Ubuntu box
 
-## Step 6: morning check, Dec 9 (in progress)
-- [~] Check overnight jobs: snapshot (21:30 UTC), db-backup (03:00 ET) + NAS files, Calibre (03:30 ET), DCA reminders (09:30 ET)
-- [ ] www.wealthtrackapp.com/home 200; wealthtrack + cloudflared journals clean since yesterday
-- [ ] Remove the test.wealthtrackapp.com ingress rule (keep www + 404), validate, restart cloudflared, recheck www (coordinator deletes the test CNAME)
+## Step 6: morning check, Dec 9 (done, ~15:05 UTC)
+- [x] Overnight jobs all succeeded: snapshot 21:30 UTC (6 created, 1 empty skipped); db-backup 08:00 UTC (both dumps + both .env on the NAS); Calibre 03:30 ET (35 books, 123M); DCA reminders 14:30 UTC exit 0, none due today
+- [x] www.wealthtrackapp.com/home 200; no app errors (only 404s from a bot probing /error.log); cloudflared 0 errors
+- [x] Removed the test.wealthtrackapp.com ingress rule (backup: /etc/cloudflared/config.yml.bak-20261209), validated, restarted cloudflared; www 200; test no longer resolves (CNAME deleted)
+- Note: Tailscale SSH asked Chris to re-approve my login this morning (its periodic check)
