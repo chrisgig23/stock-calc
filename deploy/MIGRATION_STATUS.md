@@ -77,3 +77,8 @@ Last updated: 2026-12-08 19:30 UTC
 - [x] Calibre backup fixed: created ~/.ssh/known_hosts_nasferatu (verified NAS host key), ran the job once 21:27 UTC: 35 books, 123M library, NAS metadata.db checksum matches; nightly 03:30 ET job unchanged
 - [x] Restored the NAS copy of wealthtrack into a scratch db: counts match (3/7/34/169/2250/30); scratch db dropped
 - [x] Code is on GitHub (branch claude/project-thread-xu9stn) so `deploy/setup.sh` can rebuild on any Ubuntu box
+
+## Step 6: morning check, Dec 9 (in progress)
+- [~] Check overnight jobs: snapshot (21:30 UTC), db-backup (03:00 ET) + NAS files, Calibre (03:30 ET), DCA reminders (09:30 ET)
+- [ ] www.wealthtrackapp.com/home 200; wealthtrack + cloudflared journals clean since yesterday
+- [ ] Remove the test.wealthtrackapp.com ingress rule (keep www + 404), validate, restart cloudflared, recheck www (coordinator deletes the test CNAME)
