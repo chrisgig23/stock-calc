@@ -57,7 +57,8 @@ Last updated: 2026-12-08 19:30 UTC
 - [x] (coordinator, 21:13 UTC) disable PythonAnywhere scheduled tasks (DCA reminders + snapshot)
 - [x] Enabled wealthtrack-dca-reminders.timer (next run 2026-12-09 14:30 UTC); snapshot timer next run 2026-12-08 21:30 UTC
 - [x] Verified 21:14 UTC: www.wealthtrackapp.com/home 200 from the VM (hit in the wealthtrack journal), /login redirects to https www, root 301s to www
-- [ ] Coordinator/Chris: disable the PythonAnywhere web app (keep a few days as fallback), then cancel the plan
+- [x] PythonAnywhere web app disabled (coordinator, Dec 8)
+- [ ] Chris cancels the PythonAnywhere plan (around Dec 15)
 - [x] (done in Step 6) Tomorrow: check the 21:30 snapshot run and the 14:30 DCA run in `journalctl -u wealthtrack-snapshot -u wealthtrack-dca-reminders`
 - [ ] Optional: add ENCRYPTION_KEY (not set on live today; Schwab tokens are stored unencrypted)
 - [x] (not needed: callback already https://www.wealthtrackapp.com) Update SCHWAB_CALLBACK_URL
