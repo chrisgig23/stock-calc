@@ -470,6 +470,7 @@ def send_invite_request_notification(
     approve_url: str = '',       # legacy single-code path (kept for compat)
     deny_url: str = '',
     approve_options: list = None, # list of (code_label, approve_url) tuples
+    screening: dict = None,       # {'heard': str, 'signals': [str], 'fill_seconds': float|None}
 ) -> bool:
     """
     Notify the site admin that someone has requested an invite code.
@@ -491,6 +492,39 @@ def send_invite_request_notification(
         f'</tr>'
         if requester_note else ''
     )
+
+    # Bot-screening summary (see flask_app/invite_screening.py)
+    screening = screening or {}
+    signals = screening.get('signals') or []
+    heard = screening.get('heard') or 'Not answered'
+    fill = screening.get('fill_seconds')
+    fill_text = f"{fill:.0f} seconds" if fill is not None else "unknown"
+    if signals:
+        spam_text = f"{len(signals)} warning sign{'s' if len(signals) != 1 else ''}: " + '; '.join(signals)
+        spam_html = (
+            '<div style="background:#fef3c7;border:1px solid #f59e0b;border-radius:8px;'
+            'padding:12px 14px;margin-bottom:20px;font-size:0.85rem;color:#78350f;">'
+            f'<strong>&#9888; Possible spam: {len(signals)} warning sign{"s" if len(signals) != 1 else ""}</strong>'
+            '<ul style="margin:6px 0 0;padding-left:18px;">'
+            + ''.join(f'<li>{html.escape(s)}</li>' for s in signals)
+            + '</ul></div>'
+        )
+    else:
+        spam_text = "Looks OK (no warning signs)"
+        spam_html = (
+            '<div style="background:#dcfce7;border:1px solid #22c55e;border-radius:8px;'
+            'padding:12px 14px;margin-bottom:20px;font-size:0.85rem;color:#14532d;">'
+            '<strong>&#10003; Spam check: looks OK.</strong> No warning signs found.</div>'
+        )
+    _cell_l = ('padding:10px 14px;font-size:0.85rem;color:#6b7280;background:#f9fafb;'
+               'border:1px solid #e5e7eb;border-top:none;font-weight:600;')
+    _cell_r = ('padding:10px 14px;font-size:0.85rem;color:#111827;background:#fff;'
+               'border:1px solid #e5e7eb;border-top:none;')
+    screening_rows = (
+        f'<tr><td style="{_cell_l}">Heard about us</td><td style="{_cell_r}">{html.escape(heard)}</td></tr>'
+        f'<tr><td style="{_cell_l}">Time to fill form</td><td style="{_cell_r}">{html.escape(fill_text)}</td></tr>'
+    )
+    subject_prefix = "[Possible spam] " if signals else ""
 
     # Build approve buttons — one per code if approve_options provided,
     # fall back to single approve_url for backward compat
@@ -551,11 +585,14 @@ def send_invite_request_notification(
         params = {
             "from": FROM_ADDRESS,
             "to": [admin_email],
-            "subject": "WealthTrack — New Invite Code Request",
+            "subject": f"{subject_prefix}WealthTrack — New Invite Code Request",
             "text": (
                 "Someone has requested access to WealthTrack.\n\n"
+                f"Spam check: {spam_text}\n\n"
                 f"Name: {requester_name}\n"
                 f"Email: {requester_email}\n"
+                f"Heard about us: {heard}\n"
+                f"Time to fill form: {fill_text}\n"
                 f"Note: {requester_note or '(none)'}\n\n"
                 + action_text
             ),
@@ -574,6 +611,7 @@ def send_invite_request_notification(
           <p style="color:#4b5563;margin:0 0 20px;line-height:1.6;">
             Someone has requested access to WealthTrack:
           </p>
+          {spam_html}
           <table style="width:100%;border-collapse:collapse;margin-bottom:24px;">
             <tr>
               <td style="padding:10px 14px;font-size:0.85rem;color:#6b7280;background:#f9fafb;border:1px solid #e5e7eb;border-radius:6px 0 0 0;font-weight:600;width:30%;">Name</td>
@@ -585,6 +623,7 @@ def send_invite_request_notification(
                 <a href="mailto:{html.escape(requester_email)}" style="color:#6d28d9;">{html.escape(requester_email)}</a>
               </td>
             </tr>
+            {screening_rows}
             {note_row}
           </table>
           {action_buttons}

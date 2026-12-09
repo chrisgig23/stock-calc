@@ -64,10 +64,16 @@
                 box-shadow:0 20px 60px rgba(0,0,0,0.2);">
         <h3 style="margin:0 0 8px; font-size:1.05em; color:var(--color-text);">Request an Invite Code</h3>
         <p style="margin:0 0 20px; font-size:0.86em; color:var(--color-text-secondary); line-height:1.5;">
-            Enter your name and email and the admin will reach out if approved.
+            WealthTrack is invite-only for now. Tell us who you are and how you found us,
+            and you'll get an invite code by email if your request is approved.
         </p>
         <form method="POST" action="{{ url_for('auth.request_invite_code') }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            {# Bot checks: a signed page-load time, and a honeypot field people never see. #}
+            <input type="hidden" name="form_token" value="{{ invite_form_token() }}">
+            <div aria-hidden="true" style="position:absolute; left:-10000px; top:auto; width:1px; height:1px; overflow:hidden;">
+                <label>Leave this field empty <input type="text" name="website" tabindex="-1" autocomplete="off"></label>
+            </div>
             <div style="margin-bottom:12px;">
                 <label style="display:block; font-size:0.83em; font-weight:600;
                               color:var(--color-text); margin-bottom:5px;">Your Name</label>
@@ -84,16 +90,33 @@
                               border:1px solid var(--color-border); border-radius:8px;
                               font-size:0.9em; font-family:inherit;">
             </div>
+            <div style="margin-bottom:12px;">
+                <label for="heard_about" style="display:block; font-size:0.83em; font-weight:600;
+                              color:var(--color-text); margin-bottom:5px;">How did you hear about us?</label>
+                <select id="heard_about" name="heard_about" required
+                        style="width:100%; box-sizing:border-box; padding:9px 12px;
+                               border:1px solid var(--color-border); border-radius:8px;
+                               font-size:0.9em; font-family:inherit; background:#fff;">
+                    <option value="" disabled selected>Choose one</option>
+                    {% for value, label in invite_heard_options %}
+                    <option value="{{ value }}">{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
             <div style="margin-bottom:20px;">
                 <label style="display:block; font-size:0.83em; font-weight:600;
                               color:var(--color-text); margin-bottom:5px;">
                     A little about you <span style="font-weight:400; color:var(--color-text-secondary);">(optional)</span>
                 </label>
-                <textarea name="requester_note" rows="3" placeholder="e.g. How you heard about WealthTrack, or why you'd like access..."
+                <textarea name="requester_note" rows="3" placeholder="e.g. Why you'd like access, or who told you about WealthTrack..."
                           style="width:100%; box-sizing:border-box; padding:9px 12px;
                                  border:1px solid var(--color-border); border-radius:8px;
                                  font-size:0.9em; font-family:inherit; resize:vertical;"></textarea>
             </div>
+            {% set ts_key = turnstile_site_key() %}
+            {% if ts_key %}
+            <div class="cf-turnstile" data-sitekey="{{ ts_key }}" style="margin-bottom:16px;"></div>
+            {% endif %}
             <div style="display:flex; gap:10px; justify-content:flex-end;">
                 <button type="button" onclick="closeRequestModal()"
                         style="padding:8px 16px; border-radius:7px; border:1px solid var(--color-border);
@@ -114,6 +137,9 @@
 {% endblock %}
 
 {% block scripts %}
+{% if turnstile_site_key() %}
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+{% endif %}
 <script>
 function openRequestModal() {
     var m = document.getElementById('requestModal');

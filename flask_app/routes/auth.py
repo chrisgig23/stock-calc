@@ -2,6 +2,7 @@ from flask import Blueprint, render_template, render_template_string, redirect, 
 from flask_login import login_user, login_required, logout_user, current_user
 from flask_app import db, limiter
 from flask_app.models import User
+from flask_app import invite_screening as screening
 from werkzeug.security import check_password_hash, generate_password_hash
 from datetime import datetime
 import pytz
@@ -9,6 +10,16 @@ import secrets
 from itsdangerous import URLSafeTimedSerializer, BadSignature, SignatureExpired
 
 auth_bp = Blueprint('auth', __name__)
+
+
+@auth_bp.app_context_processor
+def _invite_form_helpers():
+    """Lets signup.html render the request form's bot-check fields."""
+    return {
+        'invite_form_token': screening.make_form_token,
+        'invite_heard_options': screening.HEARD_OPTIONS,
+        'turnstile_site_key': screening.turnstile_site_key,
+    }
 
 
 def _get_reset_serializer():
@@ -480,13 +491,40 @@ def request_invite_code():
     if current_user.is_authenticated:
         return redirect(url_for('main.dashboard'))
 
-    name  = request.form.get('requester_name', '').strip()
-    email = request.form.get('requester_email', '').strip().lower()
-    note  = request.form.get('requester_note', '').strip()
+    name  = request.form.get('requester_name', '').strip()[:100]
+    email = request.form.get('requester_email', '').strip().lower()[:254]
+    note  = request.form.get('requester_note', '').strip()[:1000]
+    heard = request.form.get(screening.HEARD_FIELD, '').strip()
+
+    sent_msg = "Request sent! If approved, you'll receive an invite code by email shortly."
+
+    # ── Bot screening (see flask_app/invite_screening.py) ─────────────────
+    # Bots are dropped silently: they get the same "sent" message, so they
+    # learn nothing, and the admin never sees the request.
+    block = screening.hard_block_reason(request.form)
+    if block:
+        print(f"[invite] Dropped request from {request.remote_addr}: {block}")
+        flash(sent_msg, 'success')
+        return redirect(url_for('auth.signup'))
+
+    if screening.turnstile_site_key():
+        ok = screening.verify_turnstile(request.form.get('cf-turnstile-response', ''),
+                                        request.remote_addr)
+        if ok is False:
+            flash('Please complete the "verify you are human" check and try again.', 'danger')
+            return redirect(url_for('auth.signup'))
 
     if not name or not email or '@' not in email:
         flash('Please provide your name and a valid email address.', 'danger')
         return redirect(url_for('auth.signup'))
+
+    fill_secs = screening.fill_seconds(request.form)
+    signals = screening.soft_signals(name, email, note, heard, fill_secs)
+    screening_info = {
+        'heard': screening.HEARD_LABELS.get(heard, 'Not answered'),
+        'signals': signals,
+        'fill_seconds': fill_secs,
+    }
 
     # Build one approve URL per active invite code + a single deny URL
     from flask_app.models import InviteCode as _IC
@@ -511,13 +549,15 @@ def request_invite_code():
     if active_codes:
         send_invite_request_notification(name, email, note,
                                          deny_url=deny_url,
-                                         approve_options=approve_options)
+                                         approve_options=approve_options,
+                                         screening=screening_info)
     else:
         send_invite_request_notification(name, email, note,
                                          approve_url=legacy_approve_url,
-                                         deny_url=deny_url)
+                                         deny_url=deny_url,
+                                         screening=screening_info)
 
-    flash("Request sent! If approved, you'll receive an invite code by email shortly.", 'success')
+    flash(sent_msg, 'success')
     return redirect(url_for('auth.signup'))
 
 

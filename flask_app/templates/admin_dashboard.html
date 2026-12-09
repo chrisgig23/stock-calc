@@ -343,6 +343,13 @@
             <span style="font-weight:400; font-size:0.88em; color:var(--color-text-secondary); margin-left:4px;">{{ invite_codes | length }} active</span>
         </h3>
     </div>
+    <p style="margin:0 0 14px; font-size:0.84em; color:var(--color-text-secondary); line-height:1.5;">
+        <i class="fa-solid fa-shield-halved" style="margin-right:4px;"></i>
+        <strong>Invite requests</strong> arrive by email with Approve and Deny buttons. Each email shows how the
+        person heard about WealthTrack and a <strong>spam check</strong>: green means nothing stood out, yellow lists
+        warning signs such as a throwaway email or a random-looking name. Obvious bots (hidden trap field filled in,
+        or form sent within 3 seconds) are dropped and never emailed.
+    </p>
 
     {% if not invite_codes %}
     <div class="no-codes">
