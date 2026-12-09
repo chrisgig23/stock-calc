@@ -85,4 +85,4 @@ Last updated: 2026-12-08 19:30 UTC
 - Note: Tailscale SSH asked Chris to re-approve my login this morning (its periodic check)
 
 ## Step 7: test email (Dec 9)
-- [~] Send ONE test DCA reminder email to Chris's own address (his request, 15:18 UTC), through the VM's app code and Resend; no other users
+- [x] Sent ONE test DCA reminder email to Chris (15:19 UTC) with the app's own send_dca_reminder_email + Resend from the VM; Resend accepted it; no other users, no DB writes
