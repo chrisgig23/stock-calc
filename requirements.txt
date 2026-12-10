@@ -32,10 +32,12 @@ peewee==3.17.6
 platformdirs==4.2.2
 protobuf==6.32.1
 psycopg2-binary==2.9.9
+pyotp==2.12.5
 pycparser==2.22
 pyluach==2.2.0
 python-dateutil==2.9.0.post0
 python-dotenv==1.0.1
+qrcode==8.2
 pytz==2024.1
 requests==2.32.3
 resend==2.26.0

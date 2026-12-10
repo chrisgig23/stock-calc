@@ -34,6 +34,13 @@ class User(UserMixin, db.Model):
     # JSON list of dashboard widget ids, in display order; NULL = default layout
     dashboard_layout         = db.Column(db.Text, nullable=True)
 
+    # ── Two-factor sign-in (authenticator app, optional) ─────────────────
+    totp_secret              = db.Column(EncryptedText, nullable=True)   # base32; set only while 2FA is on
+    totp_enabled             = db.Column(db.Boolean, nullable=False, default=False, server_default='false')
+    totp_last_step           = db.Column(db.BigInteger, nullable=True)   # last accepted 30 s step (blocks replay)
+    totp_backup_codes        = db.Column(db.Text, nullable=True)         # JSON list of sha256 hashes, unused codes only
+    totp_enabled_at          = db.Column(db.DateTime, nullable=True)
+
     # ── Signup tracking ───────────────────────────────────────────────────
     invite_code_used         = db.Column(db.String(100), nullable=True)   # code used at signup
     created_at               = db.Column(db.DateTime, nullable=True, default=datetime.utcnow)

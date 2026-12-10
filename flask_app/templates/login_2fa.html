@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+{% block title %}WealthTrack — Two-factor sign-in{% endblock %}
+{% block flashes %}{% endblock %}
+
+{% block styles %}
+<style>
+.onboard-wrap {
+    max-width: 520px;
+    margin: 48px auto;
+    padding: 0 16px;
+}
+.onboard-card {
+    background: #fff;
+    border: 1px solid var(--color-border);
+    border-radius: 16px;
+    padding: 40px 40px 36px;
+    box-shadow: var(--shadow-sm);
+}
+.onboard-icon {
+    width: 52px;
+    height: 52px;
+    background: #EDE9FE;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.4rem;
+    color: #7C3AED;
+    margin-bottom: 20px;
+}
+.onboard-card h2 {
+    margin: 0 0 10px;
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: var(--color-text);
+}
+.onboard-card .onboard-desc {
+    color: var(--color-text-secondary);
+    font-size: 0.92rem;
+    line-height: 1.65;
+    margin: 0 0 28px;
+}
+.onboard-divider {
+    border: none;
+    border-top: 1px solid var(--color-border);
+    margin: 0 0 24px;
+}
+.delivery-help {
+    margin: 0 0 24px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    border: 1px solid #DDD6FE;
+    background: #F5F3FF;
+}
+.delivery-help h3 {
+    margin: 0 0 8px;
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: #4C1D95;
+}
+.delivery-help p {
+    margin: 0;
+    color: #5B21B6;
+    font-size: 0.84rem;
+    line-height: 1.6;
+}
+.delivery-help strong {
+    color: #3B0764;
+}
+
+.code-input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 14px;
+    font-size: 1.5rem;
+    font-weight: 700;
+    letter-spacing: 0.25em;
+    text-align: center;
+    border: 2px solid var(--color-border);
+    border-radius: 10px;
+    background: var(--color-bg);
+    color: var(--color-text);
+    margin: 0 0 18px;
+}
+.code-input:focus { outline: none; border-color: #7C3AED; box-shadow: 0 0 0 3px rgba(124,58,237,0.15); }
+.code-label { display:block; font-weight:600; font-size:0.86rem; margin:0 0 8px; color: var(--color-text); }
+.code-help { font-size: 0.84rem; color: var(--color-text-secondary); line-height: 1.6; margin: 18px 0 0; }
+.btn-primary-full {
+    width: 100%;
+    padding: 12px;
+    background: #7C3AED;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s;
+}
+.btn-primary-full:hover { background: #6d28d9; }
+
+.back-link {
+    display: block;
+    text-align: center;
+    margin-top: 14px;
+    font-size: 0.82rem;
+    color: var(--color-text-secondary);
+}
+.back-link a { color: var(--color-text-secondary); }
+.back-link a:hover { color: var(--color-text); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="onboard-wrap">
+    <div class="onboard-card">
+
+        <div class="onboard-icon">
+            <i class="fa-solid fa-shield-halved"></i>
+        </div>
+
+        <h2>Enter your sign-in code</h2>
+        <p class="onboard-desc">
+            Two-factor sign-in is on for this account. Open your authenticator app
+            (for example Google Authenticator, 1Password or Authy) and enter the
+            6-digit code shown for <strong>WealthTrack</strong>.
+            {% if connecting %}You'll go back to connecting your app after this step.{% endif %}
+        </p>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <ul class="flash-list" style="margin-bottom:18px;">
+            {% for category, message in messages %}
+            <li class="flash-item {{ category }}">
+                <i class="fa-solid {% if category == 'danger' %}fa-circle-exclamation{% elif category == 'success' %}fa-circle-check{% elif category == 'info' %}fa-circle-info{% else %}fa-triangle-exclamation{% endif %}"></i>
+                <span>{{ message }}</span>
+            </li>
+            {% endfor %}
+        </ul>
+        {% endif %}
+        {% endwith %}
+
+        <form method="POST" action="{{ url_for('auth.login_two_factor') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <label class="code-label" for="code">Authenticator code</label>
+            <input class="code-input" type="text" id="code" name="code"
+                   inputmode="numeric" autocomplete="one-time-code" maxlength="20"
+                   placeholder="123456" required autofocus>
+            <button type="submit" class="btn-primary-full">
+                <i class="fa-solid fa-right-to-bracket" style="margin-right:7px;"></i>Sign in
+            </button>
+        </form>
+
+        <p class="code-help">
+            <strong>No phone?</strong> Type one of the backup codes you saved when you
+            turned on two-factor sign-in (it looks like <code>abcde-23456</code>). Each backup code works once.<br>
+            <strong>Lost both?</strong> Contact the WealthTrack administrator to reset two-factor sign-in on your account.
+        </p>
+
+        <div class="back-link">
+            <a href="{{ url_for('auth.logout') }}">← Cancel and go back</a>
+        </div>
+
+    </div>
+</div>
+{% endblock %}

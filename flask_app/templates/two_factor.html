@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+{% block title %}WealthTrack — Two-factor sign-in{% endblock %}
+
+{% block styles %}
+<style>
+.tf-wrap { max-width: 640px; }
+.tf-card {
+    background: var(--color-surface, #fff);
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    padding: 22px 24px;
+    box-shadow: var(--shadow-sm);
+    margin-bottom: 20px;
+}
+.tf-card h3 { margin: 0 0 6px; font-size: 1em; font-weight: 700; color: var(--color-text); }
+.tf-desc { font-size: 0.88em; color: var(--color-text-secondary); line-height: 1.6; margin: 0 0 14px; }
+.tf-steps { margin: 0; padding-left: 20px; font-size: 0.9em; color: var(--color-text); line-height: 1.7; }
+.tf-steps li { margin-bottom: 14px; }
+.tf-qr { width: 200px; height: 200px; background: #fff; border-radius: 10px; padding: 8px; border: 1px solid var(--color-border); margin-top: 8px; }
+.tf-qr svg { width: 100%; height: 100%; display: block; }
+.tf-key { font-family: ui-monospace, Menlo, monospace; font-size: 0.95em; background: var(--color-bg-alt); padding: 4px 8px; border-radius: 6px; letter-spacing: 0.05em; word-break: break-all; }
+.tf-form { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+.tf-form input {
+    padding: 9px 12px; border: 1px solid var(--color-border); border-radius: 8px;
+    font-size: 1em; background: var(--color-bg); color: var(--color-text); width: 170px; font-family: inherit;
+}
+.tf-form input:focus { outline: none; border-color: var(--color-primary); }
+.tf-codes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 24px; margin: 6px 0 16px;
+            font-family: ui-monospace, Menlo, monospace; font-size: 1.05em; background: var(--color-bg-alt);
+            padding: 16px 20px; border-radius: 10px; border: 1px dashed var(--color-border); }
+.tf-warn { background: #FEF3C7; color: #92400E; border-radius: 8px; padding: 10px 14px; font-size: 0.86em; margin: 0 0 14px; }
+.tf-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.status-pill { display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:999px; font-size:0.78em; font-weight:600; }
+.status-pill.on { background:#D1FAE5; color:#065F46; }
+@media print {
+    .sidebar, .no-print, .flashes { display: none !important; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="tf-wrap">
+<div class="no-print" style="margin-bottom:18px;">
+    <a href="{{ url_for('admin.manage_user', user_id=current_user.id) }}" style="font-size:0.84em; color:var(--color-text-secondary); text-decoration:none; display:inline-flex; align-items:center; gap:5px;">
+        <i class="fa-solid fa-chevron-left" style="font-size:0.75em;"></i> Back to Settings
+    </a>
+</div>
+<h2 style="margin:0 0 4px;">Two-factor sign-in</h2>
+<p class="tf-desc">
+    An extra step after your password: a 6-digit code from an authenticator app on your phone.
+    Someone who learns your password still can't sign in without your phone. It's optional, but recommended.
+</p>
+
+{% if state == 'setup' %}
+<div class="tf-card">
+    <h3>Set it up (about a minute)</h3>
+    <ol class="tf-steps">
+        <li>
+            Install an authenticator app on your phone if you don't have one:
+            Google Authenticator, Microsoft Authenticator, 1Password, Authy or similar.
+        </li>
+        <li>
+            In the app, add an account and scan this QR code.
+            <div class="tf-qr" aria-label="QR code for your authenticator app">{{ qr_svg | safe }}</div>
+            <div style="margin-top:8px; font-size:0.88em; color:var(--color-text-secondary);">
+                Can't scan? Choose "enter a setup key" in the app and type:
+                <span class="tf-key">{{ manual_key }}</span> (time-based).
+            </div>
+        </li>
+        <li>
+            Enter the 6-digit code the app now shows for WealthTrack, to confirm it works.
+            Two-factor sign-in turns on only after this step.
+            <form method="POST" action="{{ url_for('two_factor.enable') }}" class="tf-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="text" name="code" inputmode="numeric" autocomplete="one-time-code"
+                       maxlength="7" placeholder="123456" required aria-label="6-digit code">
+                <button type="submit" class="btn btn-primary"><i class="fa-solid fa-shield-halved"></i> Turn on</button>
+            </form>
+        </li>
+    </ol>
+</div>
+
+{% elif state == 'codes' %}
+<div class="tf-card">
+    {% if just_enabled %}
+    <h3><span class="status-pill on"><i class="fa-solid fa-circle-check"></i> Two-factor sign-in is on</span></h3>
+    {% else %}
+    <h3>Your new backup codes</h3>
+    {% endif %}
+    <p class="tf-desc">
+        Save these backup codes somewhere safe, like a password manager or a printed copy.
+        If you lose your phone, type one instead of the 6-digit code. Each code works once.
+    </p>
+    <div class="tf-warn"><i class="fa-solid fa-triangle-exclamation"></i>
+        This is the only time these codes are shown.{% if not just_enabled %} Your old backup codes no longer work.{% endif %}
+    </div>
+    <div class="tf-codes" id="tf-codes">
+        {% for c in codes %}<div>{{ c }}</div>{% endfor %}
+    </div>
+    <div class="tf-row no-print">
+        <button type="button" class="btn btn-secondary" onclick="copyCodes()"><i class="fa-solid fa-copy"></i> <span id="copy-label">Copy</span></button>
+        <button type="button" class="btn btn-secondary" onclick="downloadCodes()"><i class="fa-solid fa-download"></i> Download</button>
+        <button type="button" class="btn btn-secondary" onclick="window.print()"><i class="fa-solid fa-print"></i> Print</button>
+        <a href="{{ url_for('two_factor.settings') }}" class="btn btn-primary">I saved them</a>
+    </div>
+</div>
+
+{% else %}{# state == 'on' #}
+<div class="tf-card">
+    <h3><span class="status-pill on"><i class="fa-solid fa-circle-check"></i> On</span></h3>
+    <p class="tf-desc" style="margin-top:8px;">
+        After your password, WealthTrack asks for the code from your authenticator app.
+        Connected apps like Claude and ChatGPT ask for it too when you connect them; after that they stay connected
+        until you disconnect them under <a href="{{ url_for('oauth.connected_apps') }}">Connected apps</a>.
+    </p>
+    <p class="tf-desc">
+        Backup codes left: <strong>{{ codes_left }}</strong> of 10.
+        {% if codes_left <= 3 %}<span style="color:#B45309;">Running low: make a new set below.</span>{% endif %}
+    </p>
+</div>
+
+<div class="tf-card">
+    <h3>New backup codes</h3>
+    <p class="tf-desc">Lost your saved codes or used most of them? Make a new set. Your old codes stop working.</p>
+    <form method="POST" action="{{ url_for('two_factor.regenerate_backup_codes') }}" class="tf-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="text" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7"
+               placeholder="Current code" required aria-label="Current 6-digit code">
+        <button type="submit" class="btn btn-secondary"><i class="fa-solid fa-rotate"></i> Make new backup codes</button>
+    </form>
+</div>
+
+<div class="tf-card">
+    <h3>Turn off two-factor sign-in</h3>
+    <p class="tf-desc">You'll go back to signing in with your password only. Enter your password and a code from your app (or a backup code).</p>
+    <form method="POST" action="{{ url_for('two_factor.disable') }}" class="tf-form"
+          onsubmit="return confirm('Turn off two-factor sign-in? Your account will be protected by your password only.')">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="password" name="password" autocomplete="current-password" placeholder="Password" required aria-label="Password">
+        <input type="text" name="code" autocomplete="one-time-code" maxlength="20" placeholder="Code" required aria-label="Code or backup code">
+        <button type="submit" class="btn btn-danger"><i class="fa-solid fa-power-off"></i> Turn off</button>
+    </form>
+</div>
+{% endif %}
+
+<div class="tf-card no-print">
+    <h3>Lost your phone?</h3>
+    <p class="tf-desc" style="margin:0;">
+        Sign in with one of your backup codes, then set up two-factor sign-in again on your new phone.
+        If you don't have your backup codes either, contact the WealthTrack administrator, who can reset it for you.
+    </p>
+</div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if state == 'codes' %}
+<script>
+function codesText() {
+    return Array.from(document.querySelectorAll('#tf-codes div')).map(d => d.textContent.trim()).join('\n');
+}
+function copyCodes() {
+    navigator.clipboard.writeText(codesText()).then(() => {
+        document.getElementById('copy-label').textContent = 'Copied';
+    });
+}
+function downloadCodes() {
+    const text = 'WealthTrack backup codes for ' + {{ current_user.username | tojson }} + '\nEach code works once.\n\n' + codesText() + '\n';
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], {type: 'text/plain'}));
+    a.download = 'wealthtrack-backup-codes.txt';
+    a.click();
+}
+</script>
+{% endif %}
+{% endblock %}

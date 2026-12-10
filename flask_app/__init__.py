@@ -307,6 +307,7 @@ from flask_app.routes.main import main_bp
 from flask_app.routes.admin import admin_bp
 from flask_app.routes.import_data import import_bp
 from flask_app.routes.schwab import schwab_bp
+from flask_app.routes.two_factor import two_factor_bp
 from flask_app.mcp.oauth import oauth_bp
 from flask_app.mcp.server import mcp_bp
 
@@ -319,6 +320,7 @@ app.register_blueprint(main_bp)
 app.register_blueprint(admin_bp)
 app.register_blueprint(import_bp)
 app.register_blueprint(schwab_bp)
+app.register_blueprint(two_factor_bp)
 app.register_blueprint(oauth_bp)
 app.register_blueprint(mcp_bp)
 
@@ -335,3 +337,18 @@ def handle_csrf_error(e):
 
     flash('Your session expired while that page was open. Please sign in again and try once more.', 'warning')
     return redirect(url_for('auth.login'))
+
+
+# ── CLI: last-resort 2FA reset (e.g. the only admin lost their phone) ─────────
+@app.cli.command('reset-2fa')
+@__import__('click').argument('username')
+def reset_two_factor_cli(username):
+    """Turn off two-factor sign-in for USERNAME (or email)."""
+    from flask_app.utils import two_factor
+    user = User.query.filter((User.username == username) | (User.email == username)).first()
+    if not user:
+        print(f'No user {username!r}.')
+        return
+    two_factor.disable(user)
+    db.session.commit()
+    print(f'Two-factor sign-in is now off for {user.username} (id {user.id}).')

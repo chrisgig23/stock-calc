@@ -1,4 +1,4 @@
-from flask import Blueprint, render_template, redirect, url_for, request, flash
+from flask import Blueprint, render_template, redirect, url_for, request, flash, current_app
 from flask_login import login_required, current_user
 from flask_app import db
 from flask_app.models import User, Account, SiteConfig, InviteCode
@@ -128,6 +128,37 @@ def admin_reset_password(user_id):
         f'Temporary password: <code>{temp_pw}</code> — share this securely, it won\'t be shown again.',
         'info'
     )
+    return redirect(url_for('admin.admin_users'))
+
+
+@admin_bp.route('/admin/user/<int:user_id>/reset-2fa', methods=['POST'])
+@login_required
+def admin_reset_two_factor(user_id):
+    """Turn off two-factor sign-in for a locked-out user (lost phone and backup codes)."""
+    err = _require_admin()
+    if err:
+        return err
+
+    from flask_app.utils import two_factor
+    user = User.query.get_or_404(user_id)
+    if not user.totp_enabled:
+        flash(f'Two-factor sign-in is already off for {user.username}.', 'info')
+        return redirect(url_for('admin.admin_users'))
+
+    two_factor.disable(user)
+    db.session.commit()
+    current_app.logger.warning('Admin %s reset 2FA for user id %s', current_user.id, user.id)
+
+    if user.email and user.email_verified:
+        from flask_app.email_utils import send_security_notice
+        send_security_notice(
+            user.email, user.username, 'Two-factor sign-in was reset',
+            'An administrator turned off two-factor sign-in for your WealthTrack account, '
+            'so you can sign in with your password only. You can turn it back on in '
+            'Settings → Two-factor sign-in.')
+
+    flash(f'Two-factor sign-in is now off for {user.username}. They can sign in with their password '
+          'and set it up again in Settings.', 'success')
     return redirect(url_for('admin.admin_users'))
 
 

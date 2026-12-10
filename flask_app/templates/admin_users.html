@@ -353,6 +353,10 @@
             Users
             <span style="font-weight:400; font-size:0.88em; color:var(--color-text-secondary);">{{ users | length }}</span>
         </h3>
+        <span style="font-size:0.8em; color:var(--color-text-secondary);">
+            <i class="fa-solid fa-mobile-screen"></i> <strong>2FA</strong> = two-factor sign-in is on.
+            If that user loses their phone and backup codes, use <strong>Reset 2FA</strong> after you've confirmed it's really them.
+        </span>
     </div>
 
     {# Toolbar: search + filter + add user #}
@@ -454,6 +458,9 @@
                             {% else %}
                                 <span class="badge badge-user"><i class="fa-solid fa-user"></i> User</span>
                             {% endif %}
+                            {% if user.totp_enabled %}
+                                <span class="badge badge-user" title="Two-factor sign-in is on"><i class="fa-solid fa-mobile-screen"></i> 2FA</span>
+                            {% endif %}
                         </div>
                     </td>
 
@@ -474,28 +481,26 @@
                     {# Accounts #}
                     <td style="text-align:center;">{{ user.accounts | length }}</td>
 
-                    {# Actions — all inline thanks to form { display: contents } #}
+                    {# Actions — buttons submit the per-row forms below the table (form="...") #}
                     <td>
                         <div class="action-group">
 
-                            <form method="POST" action="{{ url_for('admin.admin_reset_password', user_id=user.id) }}"
-                                  onsubmit="return confirm('Reset password for {{ user.username }}?')">
-                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                <button type="submit" class="btn btn-secondary" title="Reset password">
+                                <button type="submit" form="f-admin_reset_password-{{ user.id }}" class="btn btn-secondary" title="Reset password">
                                     <i class="fa-solid fa-key"></i> Reset PW
                                 </button>
-                            </form>
+
+                            {% if user.totp_enabled %}
+                                <button type="submit" form="f-admin_reset_two_factor-{{ user.id }}" class="btn btn-secondary" title="Reset two-factor sign-in (locked-out user)">
+                                    <i class="fa-solid fa-mobile-screen"></i> Reset 2FA
+                                </button>
+                            {% endif %}
 
                             {% if user.id != current_user.id and user.username != 'cgiglio' %}
-                            <form method="POST" action="{{ url_for('admin.admin_toggle_admin', user_id=user.id) }}"
-                                  onsubmit="return confirm('{% if user.is_admin %}Revoke{% else %}Grant{% endif %} admin for {{ user.username }}?')">
-                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                <button type="submit"
+                                <button type="submit" form="f-admin_toggle_admin-{{ user.id }}"
                                         class="btn {% if user.is_admin %}btn-warning{% else %}btn-ghost{% endif %}"
                                         title="{% if user.is_admin %}Revoke admin{% else %}Grant admin{% endif %}">
                                     <i class="fa-solid fa-shield-halved"></i>
                                 </button>
-                            </form>
                             {% endif %}
 
                             {% if user.id != current_user.id %}
@@ -519,6 +524,19 @@
         </div>
         {% endif %}
     </form>
+
+    {# Per-row action forms live outside the bulk-delete form (nested forms are
+       invalid HTML: the browser would submit the bulk form instead). Each row's
+       buttons point here with the form="..." attribute. #}
+    {% for user in users %}
+    <form method="POST" id="f-admin_reset_password-{{ user.id }}" action="{{ url_for('admin.admin_reset_password', user_id=user.id) }}" onsubmit="return confirm('Reset password for {{ user.username }}?')" hidden><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"></form>
+    {% if user.totp_enabled %}
+    <form method="POST" id="f-admin_reset_two_factor-{{ user.id }}" action="{{ url_for('admin.admin_reset_two_factor', user_id=user.id) }}" onsubmit="return confirm('Turn off two-factor sign-in for {{ user.username }}?\n\nOnly do this after confirming it is really them (they lost their phone and backup codes). They will be able to sign in with just their password and can set 2FA up again in Settings.')" hidden><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"></form>
+    {% endif %}
+    {% if user.id != current_user.id and user.username != 'cgiglio' %}
+    <form method="POST" id="f-admin_toggle_admin-{{ user.id }}" action="{{ url_for('admin.admin_toggle_admin', user_id=user.id) }}" onsubmit="return confirm('{% if user.is_admin %}Revoke{% else %}Grant{% endif %} admin for {{ user.username }}?')" hidden><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"></form>
+    {% endif %}
+    {% endfor %}
 </div>
 
 {# ── Modals ───────────────────────────────────────────────────────────────── #}

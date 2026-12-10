@@ -288,6 +288,32 @@
     </form>
 </div>
 
+<!-- ── Two-factor sign-in ─────────────────────────────────────────────── -->
+{% if current_user.id == user.id %}
+<div class="settings-card"{% if not user.totp_enabled %} style="border-color:#F59E0B;"{% endif %}>
+    <div class="settings-card-title">
+        <span class="card-icon"><i class="fa-solid fa-mobile-screen"></i></span>
+        Two-factor sign-in
+        {% if user.totp_enabled %}
+        <span class="status-pill verified"><i class="fa-solid fa-circle-check"></i> On</span>
+        {% else %}
+        <span class="status-pill pending"><i class="fa-solid fa-star"></i> Recommended</span>
+        {% endif %}
+    </div>
+    {% if user.totp_enabled %}
+    <p class="settings-card-desc">You enter a code from your authenticator app after your password. This also protects connected apps like Claude and ChatGPT, which ask for the code when you connect them.</p>
+    <a href="{{ url_for('two_factor.settings') }}" class="btn btn-secondary">
+        <i class="fa-solid fa-gear"></i> Manage two-factor sign-in
+    </a>
+    {% else %}
+    <p class="settings-card-desc">Optional, but recommended. After your password, you'll also enter a 6-digit code from an authenticator app on your phone, so someone who learns your password still can't get in. Setup takes about a minute.</p>
+    <a href="{{ url_for('two_factor.settings') }}" class="btn btn-primary">
+        <i class="fa-solid fa-shield-halved"></i> Set up two-factor sign-in
+    </a>
+    {% endif %}
+</div>
+{% endif %}
+
 <!-- ── Schwab Integration ────────────────────────────────────────────────── -->
 {% if schwab_enabled %}
 <div class="settings-card">

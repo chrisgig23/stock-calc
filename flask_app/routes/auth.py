@@ -7,6 +7,9 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from datetime import datetime
 import pytz
 import secrets
+import time
+from flask_limiter.util import get_remote_address
+from flask_app.utils import two_factor
 from itsdangerous import URLSafeTimedSerializer, BadSignature, SignatureExpired
 
 auth_bp = Blueprint('auth', __name__)
@@ -160,27 +163,102 @@ def login():
             ).first()
 
         if user and check_password_hash(user.password_hash, password):
-            login_user(user)
-
-            # Gate 1: forced password change (admin reset)
-            if user.must_change_password:
-                flash('Your password was reset by an admin. Please set a new password before continuing.', 'warning')
-                return redirect(url_for('auth.reset_password', user_id=user.id))
-
-            # Gate 2: email not yet verified — send them to capture flow
-            if not user.email_verified:
-                return redirect(url_for('auth.email_capture'))
-
-            # Return to an in-progress app connection (OAuth consent), if any.
-            nxt = session.pop('post_login_next', None)
-            if nxt and nxt.startswith('/oauth/authorize?'):
-                return redirect(nxt)
-
-            return redirect(url_for('main.dashboard'))
+            if user.totp_enabled:
+                # Step 2: ask for the authenticator code before signing in.
+                nxt = session.get('post_login_next')
+                session.clear()
+                if nxt:
+                    session['post_login_next'] = nxt
+                session['last_activity'] = datetime.now(pytz.utc).isoformat()
+                session['2fa_user_id'] = user.id
+                session['2fa_started'] = time.time()
+                session['2fa_failures'] = 0
+                return redirect(url_for('auth.login_two_factor'))
+            return _finish_login(user)
         else:
             flash('Invalid username/email or password.', 'danger')
 
     return render_template('home.html')
+
+
+def _finish_login(user):
+    """Sign the user in, then apply the same post-login gates for both login steps."""
+    login_user(user)
+
+    # Gate 1: forced password change (admin reset)
+    if user.must_change_password:
+        flash('Your password was reset by an admin. Please set a new password before continuing.', 'warning')
+        return redirect(url_for('auth.reset_password', user_id=user.id))
+
+    # Gate 2: email not yet verified — send them to capture flow
+    if not user.email_verified:
+        return redirect(url_for('auth.email_capture'))
+
+    # Return to an in-progress app connection (OAuth consent), if any.
+    nxt = session.pop('post_login_next', None)
+    if nxt and nxt.startswith('/oauth/authorize?'):
+        return redirect(nxt)
+
+    return redirect(url_for('main.dashboard'))
+
+
+# ---------------------------------------------------------------------------
+# Two-factor sign-in (step 2, only for users who turned it on)
+# ---------------------------------------------------------------------------
+
+TWO_FACTOR_WINDOW = 300        # seconds to finish step 2 after the password
+TWO_FACTOR_MAX_FAILURES = 5    # wrong codes before the password is asked again
+
+
+def _pending_2fa_key():
+    """Rate-limit key: the account being signed in to, so a new IP doesn't reset it."""
+    return f"2fa:{session.get('2fa_user_id', get_remote_address())}"
+
+
+def _clear_pending_2fa():
+    for k in ('2fa_user_id', '2fa_started', '2fa_failures'):
+        session.pop(k, None)
+
+
+@auth_bp.route('/login/verify', methods=['GET', 'POST'])
+@limiter.limit("10 per minute", methods=['POST'])
+@limiter.limit("20 per 15 minutes", methods=['POST'], key_func=_pending_2fa_key)
+def login_two_factor():
+    """Second sign-in step: authenticator code or a one-time backup code."""
+    if current_user.is_authenticated:
+        return redirect(url_for('main.dashboard'))
+
+    user_id = session.get('2fa_user_id')
+    started = session.get('2fa_started') or 0
+    user = User.query.get(user_id) if user_id else None
+    if not user or not user.totp_enabled:
+        _clear_pending_2fa()
+        return redirect(url_for('auth.login'))
+    if time.time() - started > TWO_FACTOR_WINDOW:
+        _clear_pending_2fa()
+        flash('That sign-in took too long. Please enter your password again.', 'warning')
+        return redirect(url_for('auth.login'))
+
+    if request.method == 'POST':
+        how = two_factor.verify_any(user, request.form.get('code', ''))
+        if how:
+            db.session.commit()
+            _clear_pending_2fa()
+            if how == 'backup':
+                left = two_factor.backup_codes_left(user)
+                flash(f'You signed in with a backup code. {left} backup code{"s" if left != 1 else ""} left. '
+                      'You can make a new set in Settings → Two-factor sign-in.',
+                      'warning' if left <= 3 else 'info')
+            return _finish_login(user)
+
+        session['2fa_failures'] = session.get('2fa_failures', 0) + 1
+        if session['2fa_failures'] >= TWO_FACTOR_MAX_FAILURES:
+            _clear_pending_2fa()
+            flash('Too many incorrect codes. Please enter your password again.', 'danger')
+            return redirect(url_for('auth.login'))
+        flash('That code didn\'t work. Check your authenticator app and try again.', 'danger')
+
+    return render_template('login_2fa.html', connecting=bool(session.get('post_login_next')))
 
 
 @auth_bp.route('/login')

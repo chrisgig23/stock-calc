@@ -643,3 +643,54 @@ def send_invite_request_notification(
     except Exception as e:
         print(f"[email] Failed to send invite request notification: {e}")
         return False
+
+
+def send_security_notice(to_email: str, username: str, subject: str, message: str) -> bool:
+    """Short security notice (e.g. two-factor sign-in turned on or off)."""
+    if not _get_client():
+        return False
+    from html import escape
+    try:
+        params = {
+            "from": FROM_ADDRESS,
+            "to": [to_email],
+            "subject": f"WealthTrack: {subject}",
+            "text": (
+                f"Hi {username},\n\n{message}\n\n"
+                "If you didn't expect this email, change your password and contact the "
+                "WealthTrack administrator."
+            ),
+            "html": f"""
+<!DOCTYPE html>
+<html>
+<body style="margin:0;padding:0;background:#f9fafb;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#f9fafb;padding:40px 16px;">
+    <tr><td align="center">
+      <table width="480" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:12px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,0.08);">
+        <tr><td style="background:#1e1b4b;padding:28px 32px;">
+          <span style="color:#a78bfa;font-size:1.3rem;font-weight:700;">WealthTrack™</span>
+        </td></tr>
+        <tr><td style="padding:32px;">
+          <h2 style="margin:0 0 12px;color:#111827;font-size:1.25rem;">{escape(subject)}</h2>
+          <p style="color:#4b5563;margin:0 0 20px;line-height:1.6;">
+            Hi {escape(username)},<br><br>{escape(message)}
+          </p>
+          <p style="color:#6b7280;font-size:0.82rem;line-height:1.5;margin:0;">
+            If you didn't expect this email, change your password and contact the WealthTrack administrator.
+          </p>
+        </td></tr>
+        <tr><td style="background:#f9fafb;padding:20px 32px;border-top:1px solid #e5e7eb;">
+          <p style="color:#9ca3af;font-size:0.75rem;margin:0;">WealthTrack · Your data stays yours.</p>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>
+            """,
+        }
+        resend.Emails.send(params)
+        return True
+    except Exception as e:
+        print(f"[email] Failed to send security notice to {to_email}: {e}")
+        return False
